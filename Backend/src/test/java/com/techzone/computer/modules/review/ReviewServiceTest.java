@@ -4,6 +4,7 @@ import com.techzone.computer.modules.order.entity.Order;
 import com.techzone.computer.modules.order.entity.OrderItem;
 import com.techzone.computer.modules.order.repository.OrderRepository;
 import com.techzone.computer.modules.product.entity.Product;
+import com.techzone.computer.modules.product.event.CatalogProductEventPublisher;
 import com.techzone.computer.modules.product.repository.ProductRepository;
 import com.techzone.computer.modules.review.dto.ReviewCreateRequest;
 import com.techzone.computer.modules.review.entity.Review;
@@ -30,6 +31,7 @@ class ReviewServiceTest {
     @Mock ProductRepository productRepository;
     @Mock CustomerRepository customerRepository;
     @Mock OrderRepository orderRepository;
+    @Mock CatalogProductEventPublisher catalogProductEventPublisher;
 
     @Test void summaryDefaultsToFiveWhenThereAreNoRatings() {
         when(reviewRepository.countByProductIdAndStatus(1L, "APPROVED")).thenReturn(0L);
@@ -52,7 +54,7 @@ class ReviewServiceTest {
         OrderItem item = new OrderItem();
         item.setProductId(1L);
         order.setItems(List.of(item));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdWithLock(1L)).thenReturn(Optional.of(product));
         when(customerRepository.findById(7L)).thenReturn(Optional.of(user));
         when(orderRepository.findById(9L)).thenReturn(Optional.of(order));
         when(reviewRepository.save(any(Review.class))).thenAnswer(inv -> {
@@ -75,7 +77,7 @@ class ReviewServiceTest {
     }
 
     @Test void createReviewRejectsUnknownProduct() {
-        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+        when(productRepository.findByIdWithLock(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResponseStatusException.class,
                 () -> service().createReview(new ReviewCreateRequest(99L, null, 4, null, "Good", null), null));
@@ -95,6 +97,12 @@ class ReviewServiceTest {
     }
 
     private ReviewServiceImpl service() {
-        return new ReviewServiceImpl(reviewRepository, productRepository, customerRepository, orderRepository);
+        return new ReviewServiceImpl(
+                reviewRepository,
+                productRepository,
+                customerRepository,
+                orderRepository,
+                catalogProductEventPublisher
+        );
     }
 }

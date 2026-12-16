@@ -1,192 +1,298 @@
-# Kế Hoạch & Kiến Trúc Chuyển Đổi Microservices (TechZone Computer E-Commerce)
+# Kiến trúc chuyển đổi Microservices theo Strangler Fig
 
-> **Tài liệu tham khảo & thiết kế kiến trúc vi dịch vụ (Microservices Architecture Proposal)**
-> **Dự án gốc**: TechZone Computer E-commerce (Spring Boot, Java 21, PostgreSQL, Redis, MinIO)
+> Tài liệu này mô tả lộ trình **từ modular monolith hiện tại** sang microservices. Mục tiêu là giảm rủi ro bằng route/contract/saga từng bước, không viết lại toàn bộ hệ thống.
 
----
+## 1. Nguyên tắc bất di bất dịch
 
-## 1. Tổng quan & Đánh giá hiện trạng (As-Is Assessment)
+1. **Strangler Fig**: route từng nhóm endpoint sang service mới; monolith vẫn là fallback.
+2. **Expand–migrate–contract**: không phá schema/contract cũ trong cùng một deploy.
+3. **At-least-once events + idempotent consumers**: outbox, inbox, unique event key.
+4. **Không ACID xuyên database**: Saga + compensation; không dùng 2PC.
+5. **Rollback phải là một thao tác định tuyến/config**, không phải restore toàn bộ database.
+6. **Không big-bang**: mỗi milestone có thể dừng, đo và rollback độc lập.
+7. **Không thêm dependency vô ích**: giai đoạn đầu dùng static route và PostgreSQL schemas; chưa cần Eureka/Consul.
 
-Hiện tại, hệ thống Backend của TechZone đang được tổ chức theo mô hình **Modular Monolith** với các module tách biệt rõ ràng trong `com.techzone.computer.modules`:
+## 2. Trạng thái thực tế (2026-12)
 
-- **Quản lý danh mục & hàng hóa**: `product`, `brand`, `manufacturer`
-- **Giao dịch & bán hàng**: `cart`, `order`, `payment`, `voucher`
-- **Người dùng & tài khoản**: `user`
-- **Hậu mãi & trải nghiệm**: `warranty` (bảo hành linh kiện/máy tính), `review` (đánh giá), `wishlist`
-- **Hệ thống & cấu hình**: `setting`, `health`
+| Hạng mục | Trạng thái | Bằng chứng/ghi chú |
+|---|---|---|
+| Flyway migration authority | Hoàn tất | `V1–V13`, `ddl-auto=validate`; rehearsal DB sạch đã chạy |
+| Cart ownership/IDOR | Hoàn tất | JWT customer hoặc HttpOnly guest cookie |
+| Checkout idempotency | Hoàn tất | owner customer/guest + advisory lock + request hash + unique index |
+| Order state/compensation | Hoàn tất | timeout, soft delete, compensation tồn kho theo item và voucher |
+| Voucher reservation | Hoàn tất | global/per-customer limit, `RESERVED→USED/RELEASED` |
+| VNPay ledger/inbox | Hoàn tất | transaction ledger, webhook dedup, semantic payload hash, audit trail |
+| Payment session idempotency | Hoàn tất | request hash + advisory lock + unique index + stored URL |
+| Atomic payment capture | Hoàn tất | order row lock + provider timestamp + accepted capture link |
+| Financial reference integrity | Hoàn tất | composite FK buộc capture/refund transaction thuộc đúng order |
+| Payment reconciliation | Hoàn tất | scheduled, idempotent; capture bị bỏ sót được gắn hoặc tạo refund work item |
+| Outbox claim/retry | Hoàn tất | `SKIP LOCKED`, fencing token, stale recovery, backoff |
+| Outbox dead-letter recovery | Hoàn tất | payment event retry vô hạn; admin requeue có audit append-only |
+| Refund an toàn | Hoàn tất một phần | durable PENDING work item theo transaction; provider refund adapter còn lại |
+| Correlation/metrics | Hoàn tất | `X-Correlation-ID`, Actuator/Prometheus |
+| JWT trust boundary | Hoàn tất | secret bắt buộc, issuer validation, production fail-fast |
+| Trusted-proxy policy | Hoàn tất | exact proxy regex; không fallback raw forwarding header |
+| Guest order access | Hoàn tất | signed token qua `X-Order-Access-Token`; query chỉ là compatibility fallback |
+| Cache deserialization | Hoàn tất | Redis type allowlist, không dùng laissez-faire/default typing toàn phạm vi |
+| Edge Gateway | Cấu hình xong, chưa staging cutover | `gateway/nginx.conf`, route tĩnh; `nginx -t` pass; Compose chỉ publish edge |
+| Catalog candidate | Đã dựng, chưa cutover | `services/catalog-service`, Clean Architecture + ArchUnit, schema `catalog`, contract versioned |
+| Catalog backfill/reconciliation | Đã dựng, cần live sync | V1–V2, sync/reconciliation SQL; clean DB + local đều 36/36 active, 0 mismatch |
+| Catalog contract parity | Pass local | products/categories/bestsellers/latest/detail cùng status/payload |
+| CI | Cấu hình xong | Backend/Catalog Maven verify + Vitest + frontend build + nginx config + catalog-live-sync job |
+| Catalog live-sync | Đã dựng, CI kiểm thử | outbox → RabbitMQ confirm → inbox/projection; duplicate, conflict, DLQ; opt-in `CATALOG_*_ENABLED` |
+| Rabbit cross-service publish | Chưa bật production | broker đã chuẩn bị; bật khi tách Order/Payment |
 
-### Điểm mạnh hiện tại
+## 3. Kiến trúc đích
 
-1. Cấu trúc module theo domain đã có sẵn, ranh giới (bounded context) tương đối rõ ràng.
-2. Công nghệ hiện đại: Java 21, Spring Boot, PostgreSQL, Redis, MinIO, Docker Compose.
-
-### Động lực chuyển đổi sang Microservices (To-Be Drivers)
-
-1. **Khả năng mở rộng độc lập (Independent Scalability)**: Các tính năng xem/tìm kiếm sản phẩm (`product`) có lượt đọc (read-heavy) gấp hàng trăm lần tính năng đặt hàng (`order`) và thanh toán (`payment`).
-2. **Khả năng chịu lỗi (Fault Isolation)**: Nếu cổng thanh toán VNPay hoặc dịch vụ gửi mail/bảo hành gặp sự cố, khách hàng vẫn phải xem được sản phẩm và thêm vào giỏ hàng bình thường.
-3. **Triển khai độc lập (CI/CD)**: Cập nhật giao diện khuyến mãi/voucher không yêu cầu build và deploy lại toàn bộ lõi thanh toán và tài khoản.
-
----
-
-## 2. Sơ đồ kiến trúc đề xuất (Target Architecture)
-
-```mermaid
-flowchart TD
-    Client["Clients (React Frontend / Mobile Web)"] --> Gateway["API Gateway (Spring Cloud Gateway :8080)"]
-
-    subgraph ServiceMesh ["Core Microservices"]
-        AuthSvc["Auth & User Service (:8081)"]
-        CatalogSvc["Catalog & Product Service (:8082)"]
-        OrderSvc["Order & Cart Service (:8083)"]
-        PaymentSvc["Payment Service (:8084)"]
-        WarrantySvc["Warranty & AfterSales Service (:8085)"]
-        NotifySvc["Notification Service (:8086)"]
-    end
-
-    subgraph SharedInfra ["Hạ Tầng Dùng Chung (Infrastructure)"]
-        Eureka["Service Discovery (Eureka / Consul)"]
-        Kafka["Message Broker (Apache Kafka / RabbitMQ)"]
-        RedisCluster["Distributed Cache (Redis)"]
-        MinioCluster["Object Storage (MinIO)"]
-    end
-
-    Gateway --> AuthSvc
-    Gateway --> CatalogSvc
-    Gateway --> OrderSvc
-    Gateway --> PaymentSvc
-    Gateway --> WarrantySvc
-
-    AuthSvc -.-> Eureka
-    CatalogSvc -.-> Eureka
-    OrderSvc -.-> Eureka
-    PaymentSvc -.-> Eureka
-    WarrantySvc -.-> Eureka
-
-    %% Asynchronous Events via Kafka
-    OrderSvc -- "Event: OrderCreated" --> Kafka
-    Kafka -- "Consume" --> CatalogSvc
-    Kafka -- "Consume" --> PaymentSvc
-    Kafka -- "Consume" --> NotifySvc
-    PaymentSvc -- "Event: PaymentSuccess / Failed" --> Kafka
-    Kafka -- "Consume" --> OrderSvc
-    Kafka -- "Consume" --> WarrantySvc
+```text
+Clients
+  │
+  ▼
+Edge Gateway / Spring Cloud Gateway
+  │  route tĩnh ban đầu, sau đó route theo bounded context
+  │
+  ├── Identity Service
+  ├── Catalog Service
+  ├── Commerce Service (Promotion + Cart)
+  ├── Order Service
+  ├── Payment Service
+  └── Engagement Service (Warranty + Notification)
+  │
+  ├── PostgreSQL schema/database ownership theo service
+  ├── Redis dùng chung ban đầu, cache namespace theo service
+  ├── RabbitMQ: topic exchange + inbox/outbox
+  └── Object storage/MinIO
 ```
 
----
+### Lộ trình ownership dữ liệu
 
-## 3. Chi tiết phân rã dịch vụ (Service Breakdown & Database-per-service)
+Trước khi tách database, service mới dùng schema riêng trên cùng PostgreSQL instance:
 
-Mỗi service sở hữu **Database riêng (Database-per-service)** để đảm bảo tính độc lập dữ liệu tuyệt đối (Loosely Coupled).
+```text
+identity
+catalog
+commerce
+payment
+engagement
+```
 
-| Service                                 | Chức năng & Modules gốc                                                                                               | Công nghệ đề xuất                                                   | Lưu trữ (Data Store)                                             |
-| :-------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **API Gateway**                   | Routing, Rate-limiting, Centralized JWT Validation, CORS                                                                 | Spring Cloud Gateway                                                     | Redis (Rate Limiter)                                               |
-| **Auth & User Service**           | Đăng ký, đăng nhập, phân quyền (RBAC: Admin/Staff/Customer), thông tin profile                                  | Spring Security, JJWT / OAuth2                                           | PostgreSQL (`db_auth_user`)                                      |
-| **Product & Catalog Service**     | Sản phẩm PC/Laptop/Linh kiện, Thương hiệu (`brand`), Hãng (`manufacturer`), Tồn kho cơ bản (`inventory`) | Spring Data JPA, Redis Cache, Elasticsearch (tuỳ chọn tìm kiếm sâu) | PostgreSQL (`db_catalog`), MinIO (ảnh), Redis (cache danh mục) |
-| **Order & Cart Service**          | Giỏ hàng (`cart`), đặt hàng (`order`), mã giảm giá (`voucher`), tính phí ship                            | Spring Data JPA, Saga Orchestrator                                       | PostgreSQL (`db_order`), Redis (Cart tạm)                       |
-| **Payment Service**               | Xử lý thanh toán VNPay, MoMo, COD, lưu log đối soát                                                               | Spring Data JPA, Webhook Callbacks                                       | PostgreSQL (`db_payment`)                                        |
-| **Warranty & Aftersales Service** | Tra cứu bảo hành theo Serial/IMEI linh kiện (`warranty`), đánh giá (`review`), yêu thích (`wishlist`)     | Spring Data JPA                                                          | PostgreSQL (`db_aftersales`)                                     |
-| **Notification Service**          | Gửi email xác nhận đơn hàng, OTP, thông báo trạng thái bảo hành                                              | Spring Mail, Thymeleaf template                                          | MongoDB / NoSQL (lưu log thông báo)                             |
+Sau khi service đã ổn định và có traffic/SLO riêng, mới cân nhắc database riêng. Việc dùng chung schema giúp giảm chi phí vận hành nhưng vẫn giữ ranh giới dữ liệu và tránh truy cập chéo bằng JPA.
 
----
+## 4. Năm milestone chuyển đổi
 
-## 4. Các giải pháp cho bài toán kỹ thuật trọng điểm
+### Milestone 0 — Reliability baseline (đã làm)
 
-### 4.1. Giao tiếp giữa các Service (Inter-service Communication)
+**Mục tiêu**: làm monolith đủ chắc để trở thành strangler target.
 
-1. **Đồng bộ (Synchronous - REST / OpenFeign):**
-   * Chỉ sử dụng cho các luồng cần dữ liệu tức thời và không thay đổi trạng thái (chỉ đọc), ví dụ: `Order Service` gọi `Catalog Service` qua Feign Client để lấy giá sản phẩm mới nhất khi thêm vào giỏ.
-   * Áp dụng **Resilience4j** (Circuit Breaker, Retry, Fallback) để tránh lỗi dây chuyền (Cascading Failure).
-2. **Bất đồng bộ (Asynchronous - Event-Driven qua Kafka):**
-   * Sử dụng cho toàn bộ luồng nghiệp vụ tạo đơn, thanh toán, trừ kho, gửi thông báo.
+- Flyway, schema validation, seed deterministic.
+- Authenticated/guest ownership rõ ràng.
+- Idempotency, state machine, timeout, compensation.
+- Payment webhook inbox/ledger/audit; callback bất thường phải rollback để provider retry.
+- Payment session idempotency với request hash và stored URL.
+- Checkout idempotency scoped theo customer hoặc opaque guest cart session.
+- Atomic order timeout transition + outbox event; race với payment không sinh expiry event giả.
+- Payment capture chạy dưới order row lock; provider timestamp quyết định capture hợp lệ so với deadline.
+- Một order giữ một accepted capture; capture thừa tạo refund work item riêng theo transaction.
+- Payment failure của một attempt không hủy order; deadline mới là timeout authoritative.
+- Reconciliation định kỳ xử lý capture chưa gắn accepted order capture.
+- Outbox concurrency/retry/fencing, refund queue và audited admin recovery.
+- Compensation tồn kho ghi theo từng order item; soft-delete giữ tham chiếu tài chính và ẩn product inactive khỏi public catalog.
+- Financial arithmetic dùng checked math; checkout khóa product theo ID tăng dần, refund khóa payment transaction trước advisory lock.
+- Composite FK chặn capture/refund transaction không thuộc order; idempotency owner đủ rộng cho legacy key.
+- JWT issuer/secret validation và explicit trusted-proxy policy.
+- Guest order access token qua header; edge log không ghi query string/referrer.
+- Redis cache type allowlist và datasource normalization không hard-code credential trong bootstrap code.
+- Correlation ID, metrics, CI, healthchecks.
 
-### 4.2. Xử lý Distributed Transactions: Saga Pattern
+**Exit criteria**: full backend/frontend CI xanh; migration rehearsal trên DB sạch; rollback/runbook được review.
 
-Thay vì dùng 2-Phase Commit (2PC) vốn làm chậm hệ thống, áp dụng **Saga Pattern (Choreography hoặc Orchestration)** cho luồng đặt hàng:
+### Milestone 1 — Gateway / Edge (đang triển khai, chưa production cutover)
+
+**Mục tiêu**: mọi traffic đi qua một edge ổn định trước khi service bị tách.
+
+1. **Đã dựng** `gateway/nginx.conf`; config pass `nginx -t`, CI có validation bằng image Nginx cố định.
+2. **Đã dựng** path/timeout/correlation ID/rate limit; CORS và policy production vẫn cần review theo môi trường.
+3. **Đã dựng** route versioned `/api/catalog/**`; user traffic `/api/products/**` vẫn trả monolith.
+4. **Đã có script** parity status/payload cho product collection/detail; cần gắn vào staging telemetry.
+5. **Đã cấu hình** mirror read-only cho products/categories/bestsellers/latest; lỗi mirror không ảnh hưởng user response.
+6. **Đã tách availability**: Gateway không phụ thuộc health Catalog để khởi động.
+7. Chưa chuyển 100% production traffic qua edge và chưa lấy SLO baseline/rollback rehearsal staging.
+
+**Không làm**: chuyển toàn bộ route cùng lúc; thêm Eureka khi chưa cần.
+
+**Rollback**: đổi route về monolith trong vài phút.
+
+**Exit criteria**: 100% traffic qua Gateway; không có contract drift; SLO và dashboard đã baseline.
+
+### Milestone 2 — Catalog (candidate read-only đã dựng, chưa cutover)
+
+**Scope**: `product`, `brand`, `manufacturer`, category, stock read model.
+
+1. **Đã làm** schema `catalog`, Flyway history riêng và runtime chỉ đọc schema của Catalog.
+2. **Đã làm** contract versioned `/api/catalog/v1/**`; product cache chưa chuyển.
+3. **Đã làm** backfill một lần, operator sync advisory-lock và reconciliation field-level; live event sync đã dựng (outbox → RabbitMQ → inbox/projection), CI chạy job kiểm thử với RabbitMQ container, mặc định tắt (`CATALOG_*_ENABLED=false`), chỉ bật opt-in.
+4. **Đã làm** HTTP contract parity local; Gateway mirror collection read-only, chưa có canary percentage.
+5. **Giữ nguyên** inventory write ở monolith cho tới khi có reservation protocol.
+6. **Đã làm** Clean Architecture + ArchUnit boundary test; không import entity/service khác.
+7. Cutover chỉ được bắt đầu sau khi có live sync, staging shadow telemetry, reconciliation liên tục và rollback rehearsal.
+
+**Rollback**: route catalog reads về monolith; Catalog service có thể dừng mà không mất dữ liệu ghi. Event DLQ và `event_conflicts` được đối soát trước khi mở lại traffic.
+
+**Exit criteria**: độ trễ/error không xấu hơn baseline; reconciliation 100%; duplicate idempotency, conflict audit và DLQ routing đã kiểm thử; rollback đã rehearsal.
+
+### Milestone 3 — Identity
+
+**Scope**: customer, staff/admin identity, roles, token issuer.
+
+1. Tạo schema `identity` và sync customer read-only.
+2. Dùng asymmetric key/JWKS để Gateway xác thực; service verify issuer/audience.
+3. Chuyển login/refresh/role sang Identity.
+4. Monolith chỉ dùng claim đã xác thực, không đọc bảng user cũ để quyết định quyền.
+5. Revoke/rotate key có quy trình và audit.
+
+**Rollback**: quay về issuer cũ; giữ token TTL ngắn để thu hồi dần.
+
+**Exit criteria**: không có dữ liệu nhận diện ghi kép; audit truy cập đầy đủ; incident revoke được test.
+
+### Milestone 4 — Promotion / Cart
+
+**Scope**: voucher, promotion, cart ownership, merge guest/customer.
+
+1. Tạo schema `commerce`.
+2. Voucher reservation chuyển sang service Promotion với idempotent reservation token.
+3. Cart dùng owner key do Gateway/Identity cung cấp; không nhận owner ID tùy ý từ browser.
+4. Guest cookie và customer merge được giữ nguyên semantics.
+5. Cart service gọi Catalog bằng contract chỉ-đọc; không dùng JPA entity của Catalog.
+
+**Rollback**: route cart/promotion về monolith; reservation TTL ngắn để tự expire.
+
+**Exit criteria**: không mất voucher reservation; cart merge không nhân đôi item; ownership tests xanh ở edge và service.
+
+### Milestone 5 — Order + Payment Saga
+
+**Scope**: checkout, order, stock hold/release, VNPay, refund.
+
+Đây là milestone rủi ro cao nhất; chỉ bắt đầu khi các milestone trước đã ổn định.
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    actor Customer as Khách hàng
-    participant Order as Order Service
-    participant Kafka as Kafka Broker
-    participant Catalog as Catalog Service (Kho)
-    participant Payment as Payment Service
-    participant Notify as Notification Service
+    participant C as Customer
+    participant O as Order Service
+    participant P as Promotion
+    participant K as Catalog/Inventory
+    participant Pay as Payment Service
+    participant B as RabbitMQ
 
-    Customer->>Order: Bấm Đặt Hàng (Checkout)
-    Order->>Order: Tạo đơn trạng thái PENDING
-    Order->>Kafka: Publish "OrderCreatedEvent"
-  
-    par Trừ tồn kho
-        Kafka->>Catalog: Consume "OrderCreatedEvent"
-        Catalog->>Catalog: Giữ chỗ tồn kho (Hold Inventory)
-        Catalog->>Kafka: Publish "InventoryReservedEvent"
-    and Xử lý thanh toán
-        Kafka->>Payment: Consume "OrderCreatedEvent"
-        Payment->>Customer: Chuyển hướng sang VNPay
-    end
-
-    Customer->>Payment: Hoàn tất thanh toán trên VNPay
-    Payment->>Kafka: Publish "PaymentSuccessEvent"
-
-    Kafka->>Order: Consume "PaymentSuccessEvent" -> Cập nhật trạng thái CONFIRMED
-    Kafka->>Notify: Consume "PaymentSuccessEvent" -> Gửi email hóa đơn cho khách
+    C->>O: Checkout + Idempotency-Key
+    O->>P: Reserve voucher (idempotent)
+    O->>K: Reserve inventory (idempotent)
+    O->>B: OrderCreated + outbox
+    O->>Pay: Create payment session
+    Pay->>B: PaymentSucceeded + outbox
+    B->>O: PaymentSucceeded (inbox)
+    O->>P: Commit voucher
+    O->>K: Commit inventory
+    O->>B: OrderConfirmed
 ```
 
-> **Cơ chế Bù trừ (Compensating Transaction):**
-> Nếu thanh toán thất bại (`PaymentFailedEvent`) hoặc kho không đủ hàng (`InventoryShortageEvent`), Kafka sẽ bắn event báo `Order Service` hủy đơn (`CANCELLED`) và `Catalog Service` nhả lại số lượng tồn kho (Rollback).
+Các quy tắc bắt buộc:
 
-### 4.3. Quản trị định danh và bảo mật (Distributed Security)
+- `Idempotency-Key`, request hash và unique constraint ở Order/Payment. Checkout key phải gắn với customer hoặc guest cart session.
+- Outbox ghi trong cùng transaction với state change.
+- Consumer có inbox dedup theo `provider + eventId`. Cùng event key nhưng semantic payload khác phải conflict.
+- Payment success là monotonic; không downgrade trạng thái đã capture.
+- Capture và timeout cùng tranh order row lock. Payment deadline là nguồn authoritative cho expiry.
+- Provider capture time quyết định capture đến trước hay sau deadline; callback đến muộn tạo `REFUND_REQUIRED`.
+- Timeout/cancel phải release inventory và voucher đúng một lần; từng order item giữ kết quả compensation.
+- Một order chỉ nhận một capture làm thanh toán chính. Capture thừa tạo refund work item riêng theo transaction.
+- Payment failure của một attempt không hủy order vì các attempt khác còn hợp lệ.
+- Refund work item có audit và unique theo payment transaction; chỉ provider adapter mới chuyển `COMPLETED`.
+- Payment-critical outbox event retry vô hạn. Event `FAILED` chỉ requeue qua admin endpoint có audit.
+- Lock ordering bắt buộc: luồng chạm order sẽ khóa order → payment transaction → refund advisory; luồng refund trực tiếp bỏ qua order nhưng vẫn khóa transaction trước advisory. Product rows luôn được khóa theo ID tăng dần.
 
-* Client gửi request mang JWT token đến **API Gateway**.
-* API Gateway xác thực chữ ký token. Nếu hợp lệ, Gateway đính kèm thông tin user vào HTTP Header (ví dụ: `X-User-Id`, `X-User-Roles`) rồi chuyển tiếp xuống các service nội bộ.
-* Các service nội bộ không cần kết nối lại DB xác thực, chỉ cần đọc Header tin cậy từ Gateway.
+**Rollback**:
 
----
+1. Dừng consumer mới.
+2. Route checkout/payment về monolith.
+3. Giữ event/outbox để replay sau khi sửa; không xóa ledger/inbox.
+4. Reconcile order/inventory/voucher/payment trước khi mở lại traffic.
 
-## 5. Lộ trình triển khai khuyến nghị (Step-by-Step Migration Roadmap)
+**Exit criteria**: chaos test webhook trùng/đảo thứ tự; no double stock/voucher; refund queue có runbook; cutover/rollback rehearsal thành công.
 
-Không nên đập đi xây lại toàn bộ cùng lúc (tránh Big Bang Migration). Cách tiếp cận an toàn nhất là **Strangler Fig Pattern**:
+## 5. Sau Milestone 5 — Warranty / Engagement
 
-### Giai đoạn 1: Chuẩn bị hạ tầng & Service đầu tiên (PoC - 1 đến 2 tuần)
+Warranty, notification và engagement chỉ được tách sau khi Order/Payment Saga đã ổn định:
 
-1. Thêm Message Broker (`Kafka` hoặc `RabbitMQ`) vào file `docker-compose.yml`.
-2. Tạo **Notification Service** riêng biệt.
-3. Monolith hiện tại khi có đơn hàng hoặc đăng ký mới sẽ bắn event qua Message Broker -> Notification Service gửi mail.
+- Warranty/serial lookup là bounded context read-heavy, candidate tốt cho bước sau.
+- Notification là consumer event-driven, không nằm trong transaction thanh toán.
+- Dữ liệu engagement không trở thành nguồn quyết định tồn kho/thanh toán.
 
-### Giai đoạn 2: Tách Auth & API Gateway (2 đến 3 tuần)
+## 6. Contract và event versioning
 
-1. Dựng **Spring Cloud Gateway**. Chuyển toàn bộ routing của Frontend qua Gateway.
-2. Tách module `user` thành **Auth & User Service**. Quản lý xác thực JWT tập trung.
+- HTTP path có version khi breaking change: `/api/v2/...`.
+- Event envelope:
 
-### Giai đoạn 3: Tách Core Domain (Order & Catalog & Payment) (3 đến 4 tuần)
+```json
+{
+  "eventId": "uuid",
+  "eventType": "payment.succeeded",
+  "eventVersion": 1,
+  "occurredAt": "2026-12-16T00:00:00Z",
+  "aggregateType": "Order",
+  "aggregateId": "42",
+  "correlationId": "uuid",
+  "payload": {}
+}
+```
 
-1. Tách `product`, `brand`, `manufacturer` thành **Catalog Service**.
-2. Tách `payment` thành **Payment Service** (giữ nguyên tích hợp VNPay hiện có).
-3. Tách `order`, `cart`, `voucher` thành **Order Service**. Triển khai Saga flow.
+- Consumer chỉ chấp nhận version được hỗ trợ; producer có thể publish version mới song song.
+- `eventId` là idempotency key của inbox. `correlationId` phục vụ tracing, không thay thế idempotency key.
+- Payload không chứa secret/PII không cần thiết.
 
-### Giai đoạn 4: Giám sát & Quan sát hệ thống (Observability)
+## 7. Observability bắt buộc
 
-1. Cấu hình **Micrometer + Prometheus + Grafana** để giám sát CPU, RAM, RPS của từng service.
-2. Tích hợp **OpenTelemetry / Zipkin** để truy vết luồng request phân tán (Distributed Tracing).
+Mỗi service phải có:
 
----
+- Health/readiness riêng và dependency health không làm lỗi cục bộ thành DOWN toàn cục.
+- `correlationId` xuyên HTTP/event.
+- Metrics: request rate/error/latency, outbox lag, inbox duplicate/failure, saga age, inventory hold expiry, refund backlog, reconciliation candidate count.
+- Alert theo SLO, không theo log noise.
+- Structured log và audit cho state transition tài chính.
+- Dead-letter recovery ghi actor, reason, timestamp vào bảng audit append-only; không sửa ledger tài chính trực tiếp.
+- Forwarded-header chỉ được tin sau khi RemoteIpValve xác nhận proxy hop đáng tin; không có fallback sang raw header.
+- Edge access log không ghi query string/referrer để guest access token không bị lọt qua log; cache payload chỉ deserialize type trong allowlist.
 
-## 6. Mẫu cấu trúc thư mục sau khi chuyển đổi (Maven Multi-Module)
+## 8. Definition of Done cho mọi milestone
+
+- [ ] Contract test và consumer/provider compatibility test.
+- [ ] Migration rehearsal trên DB copy và backup/restore verified.
+- [ ] Reconciliation report khớp dữ liệu.
+- [ ] Load/chaos test cho timeout, duplicate và partial failure.
+- [ ] Dashboard + alert + runbook.
+- [ ] Rollback rehearsal có timestamp và owner.
+- [ ] Không còn dual-write không kiểm soát.
+- [ ] Ownership schema/repository rõ ràng; không import entity chéo module.
+
+## 9. Khoảng trống vận hành hiện tại
+
+- Provider refund adapter chưa có. Refund work item giữ trạng thái `PENDING`; operator chưa thể đánh dấu `COMPLETED` nếu chưa đối soát bằng chứng từ VNPay.
+- Credential VNPay cũ còn trong Git history. Rotate tại provider trước khi triển khai; rewrite history cần phê duyệt riêng.
+- Host kiểm thử không có Nginx binary. CI/deploy phải chạy `nginx -t` trước khi đổi traffic.
+- Chưa có stress/chaos test PostgreSQL dài hạn cho nhiều callback, refund và checkout đồng thời. Unit test và rà lock ordering giảm rủi ro nhưng không thay thế bằng chứng concurrency trên môi trường gần production.
+- Gateway edge đã có cấu hình, `nginx -t` pass và Compose route; chưa có bằng chứng 100% production traffic qua edge, SLO baseline hoặc rollback rehearsal production.
+- Catalog candidate đã có data/HTTP parity local và shadow config, nhưng chưa có canary, staging telemetry hoặc rollback rehearsal; user traffic vẫn phải lấy từ monolith. Live-sync outbox/inbox đã dựng và CI có job kiểm thử, nhưng chỉ bật khi operator opt-in và đã xem xét runbook DLQ/reconciliation/rollback.
+
+## 10. Nguồn ảo chụp kiến trúc
 
 ```text
 techzone-computer/
-├── api-gateway/                      # Spring Cloud Gateway
-├── common-library/                   # DTO dùng chung, Event models, Exception handling
+├── Backend/                    # modular monolith strangler + write source
+├── Frontend/                   # React client
 ├── services/
-│   ├── auth-service/                 # User & Security
-│   ├── catalog-service/              # Product, Brand, Category, Inventory
-│   ├── order-service/                # Cart, Order, Voucher
-│   ├── payment-service/              # VNPay, MoMo, Webhooks
-│   ├── warranty-service/             # Warranty serial/IMEI, Reviews
-│   └── notification-service/         # Email, SMS
-├── Frontend/                         # React/Vite Client
-├── docker-compose.yml                # Khởi chạy toàn bộ hệ thống
-└── README.md
+│   └── catalog-service/        # read-only Catalog candidate (Clean Architecture)
+├── gateway/nginx.conf          # edge / reverse proxy candidate
+├── docker-compose.yml          # infra + optional full demo
+└── MICROSERVICES_ARCHITECTURE.md
 ```
+
+Không tạo sẵn 7 service rỗng. Mỗi service mới chỉ được tạo khi milestone tương ứng có contract, dữ liệu, SLO, vận hành và rollback cụ thể.

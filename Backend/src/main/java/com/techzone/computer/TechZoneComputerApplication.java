@@ -1,14 +1,14 @@
 package com.techzone.computer;
 
-import com.techzone.computer.config.DatasourceUrlNormalizer;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
+@EnableScheduling
 @SpringBootApplication
 public class TechZoneComputerApplication {
 
     public static void main(String[] args) {
-             DatasourceUrlNormalizer.applyAsSystemProperties();
         SpringApplication.run(TechZoneComputerApplication.class, args);
     }
 }

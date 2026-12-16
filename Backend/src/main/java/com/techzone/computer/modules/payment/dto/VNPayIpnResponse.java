@@ -28,6 +28,10 @@ public record VNPayIpnResponse(
         return new VNPayIpnResponse("97", "Invalid checksum");
     }
 
+    public static VNPayIpnResponse invalidData() {
+        return new VNPayIpnResponse("04", "Invalid event data");
+    }
+
     public static VNPayIpnResponse unknownError() {
         return new VNPayIpnResponse("99", "Unknown error");
     }

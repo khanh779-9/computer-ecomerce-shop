@@ -4,6 +4,7 @@ import com.techzone.computer.modules.product.dto.ProductImageResponse;
 import com.techzone.computer.modules.product.dto.ProductImageUploadResponse;
 import com.techzone.computer.modules.product.entity.Product;
 import com.techzone.computer.modules.product.entity.ProductImage;
+import com.techzone.computer.modules.product.event.CatalogProductEventPublisher;
 import com.techzone.computer.modules.product.repository.ProductImageRepository;
 import com.techzone.computer.modules.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class ProductImageService {
     private final ProductImageStorageService storageService;
     private final ProductImageRepository imageRepository;
     private final ProductRepository productRepository;
+    private final CatalogProductEventPublisher catalogProductEventPublisher;
 
     /**
      * Tải một ảnh lên MinIO rồi lưu bản ghi vào bảng product_images.
@@ -28,7 +30,7 @@ public class ProductImageService {
      */
     @Transactional
     public ProductImageResponse uploadAndSave(Long productId, MultipartFile file, String altText) {
-        Product product = productRepository.findById(productId)
+        Product product = productRepository.findByIdWithLock(productId)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy sản phẩm ID: " + productId));
 
         ProductImageUploadResponse uploaded = storageService.upload(file);
@@ -47,7 +49,9 @@ public class ProductImageService {
         // Đồng bộ ảnh chính về products.image_url để tương thích ngược với catalogue cũ
         if (makePrimary) {
             product.setImageUrl(uploaded.url());
-            productRepository.save(product);
+            product.advanceCatalogVersion();
+            Product saved = productRepository.save(product);
+            catalogProductEventPublisher.publish(saved, "IMAGE_CHANGED");
         }
 
         return ProductImageResponse.from(image);
@@ -109,9 +113,13 @@ public class ProductImageService {
             imageRepository.save(img);
         });
 
-        Product product = image.getProduct();
+        Product product = productRepository.findByIdWithLock(productId)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Không tìm thấy sản phẩm ID: " + productId));
         product.setImageUrl(image.getImageUrl());
-        productRepository.save(product);
+        product.advanceCatalogVersion();
+        Product saved = productRepository.save(product);
+        catalogProductEventPublisher.publish(saved, "IMAGE_CHANGED");
 
         return ProductImageResponse.from(image);
     }
@@ -126,13 +134,21 @@ public class ProductImageService {
         imageRepository.flush();
 
         if (wasPrimary) {
-            imageRepository.findFirstByProductIdOrderByIsPrimaryDescSortOrderAscIdAsc(productId).ifPresent(next -> {
+            ProductImage next = imageRepository
+                    .findFirstByProductIdOrderByIsPrimaryDescSortOrderAscIdAsc(productId)
+                    .orElse(null);
+            if (next != null) {
                 next.setIsPrimary(true);
                 imageRepository.save(next);
-                Product product = next.getProduct();
-                product.setImageUrl(next.getImageUrl());
-                productRepository.save(product);
-            });
+            }
+
+            Product product = productRepository.findByIdWithLock(productId)
+                    .orElseThrow(() -> new NoSuchElementException(
+                            "Không tìm thấy sản phẩm ID: " + productId));
+            product.setImageUrl(next == null ? null : next.getImageUrl());
+            product.advanceCatalogVersion();
+            Product saved = productRepository.save(product);
+            catalogProductEventPublisher.publish(saved, "IMAGE_CHANGED");
         }
     }
 

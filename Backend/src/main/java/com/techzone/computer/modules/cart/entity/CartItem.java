@@ -1,6 +1,5 @@
 package com.techzone.computer.modules.cart.entity;
 
-import com.techzone.computer.modules.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -23,9 +22,12 @@ public class CartItem {
     @JoinColumn(name = "cart_id", nullable = false)
     private Cart cart;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "product_id", nullable = false)
-    private Product product;
+    /**
+     * Catalog identifier only. The cart module must not hold a JPA relation to
+     * the Product aggregate so the catalog can be extracted independently.
+     */
+    @Column(name = "product_id", nullable = false)
+    private Long productId;
 
     @Column(nullable = false)
     private Integer quantity;

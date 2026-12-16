@@ -15,6 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.web.SecurityFilterChain;
 
 import javax.crypto.SecretKey;
@@ -37,9 +38,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(@Value("${JWT_SECRET:techzone-dev-secret-key-change-me-in-production}") String secret) {
+    public JwtDecoder jwtDecoder(
+            @Value("${JWT_SECRET}") String secret,
+            @Value("${JWT_ISSUER:techzone-computer}") String issuer
+    ) {
         SecretKey key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+        return decoder;
     }
 
     @Bean
@@ -70,6 +78,7 @@ public class SecurityConfig {
                 // Swagger & Actuator
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers("/actuator/health/**").permitAll()
+                .requestMatchers("/actuator/prometheus").hasRole("ADMIN")
                 // Error dispatch — để 404/500 trả đúng trạng thái thay vì bị denyAll mask thành 403
                 .requestMatchers("/error").permitAll()
                 // Public read endpoints
@@ -79,12 +88,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**", "/api/cart/**").permitAll()
                 // VNPay payment gateway — callback & IPN must be publicly accessible
                 .requestMatchers("/api/payment/vnpay/**").permitAll()
-                // Orders: guest checkout allowed, single order lookup allowed
+                // Orders: guest checkout allowed; authenticated list is matched
+                // before the guest single-order lookup pattern.
                 .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/orders/my-orders").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/orders/{id}").permitAll()
                 // Authenticated user endpoints
                 .requestMatchers("/api/users/me").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/orders/my-orders").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/reviews/my-reviews").authenticated()
                 // Customer-only data — token nội bộ (SCOPE_internal) KHÔNG được đọc dữ liệu khách hàng
                 .requestMatchers("/api/users/me/addresses/**").hasAuthority("SCOPE_external")
@@ -108,8 +118,13 @@ public class SecurityConfig {
                 // Catalog internal: brands & manufacturers — read authenticated, write admin
                 .requestMatchers(HttpMethod.GET, "/api/brands/**", "/api/manufacturers/**").authenticated()
                 .requestMatchers("/api/brands/**", "/api/manufacturers/**").hasRole("ADMIN")
-                // System settings — admin only
+                // System settings and payment operations — admin only
                 .requestMatchers("/api/settings/**").hasRole("ADMIN")
+                .requestMatchers(
+                        "/api/internal/payment/refunds",
+                        "/api/internal/payment/refunds/**",
+                        "/api/internal/outbox/**")
+                .hasRole("ADMIN")
                 // Admin-only: manage products, all orders, users
                 .requestMatchers(HttpMethod.POST, "/api/products/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/products/**").hasRole("ADMIN")

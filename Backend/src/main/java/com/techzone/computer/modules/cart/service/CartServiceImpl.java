@@ -7,7 +7,6 @@ import com.techzone.computer.modules.cart.entity.CartItem;
 import com.techzone.computer.modules.cart.repository.CartRepository;
 import com.techzone.computer.modules.product.entity.Product;
 import com.techzone.computer.modules.product.repository.ProductRepository;
-import com.techzone.computer.modules.user.entity.Customer;
 import com.techzone.computer.modules.user.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Slf4j
@@ -29,151 +30,201 @@ public class CartServiceImpl implements CartService {
 
     @Override
     @Transactional
-    public CartDto getCart(Long userId, String sessionId) {
-        Cart cart = getOrCreateCart(userId, sessionId);
-        return toDto(cart);
+    public CartDto getCart(Long customerId, String guestId) {
+        return toDto(getOrCreateCart(customerId, guestId));
     }
 
     @Override
     @Transactional
-    public CartDto addItem(Long userId, String sessionId, Long productId, Integer quantity) {
-        Cart cart = getOrCreateCart(userId, sessionId);
+    public CartDto addItem(Long customerId, String guestId, Long productId, Integer quantity) {
+        Cart cart = getOrCreateCart(customerId, guestId);
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm có ID: " + productId));
 
-        if (product.getStock() != null && product.getStock() <= 0) {
+        int availableStock = product.getStock() != null ? product.getStock() : 0;
+        if (availableStock <= 0) {
             throw new IllegalArgumentException("Sản phẩm hiện đang tạm hết hàng");
         }
 
-        Optional<CartItem> existingItem = cart.getItems().stream()
-                .filter(i -> i.getProduct() != null && i.getProduct().getId().equals(productId))
-                .findFirst();
-
-        int qtyToAdd = (quantity != null && quantity > 0) ? quantity : 1;
+        int qtyToAdd = quantity != null && quantity > 0 ? quantity : 1;
+        Optional<CartItem> existingItem = findItem(cart, productId);
 
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
-            int newQty = (item.getQuantity() != null ? item.getQuantity() : 0) + qtyToAdd;
-            if (product.getStock() != null && newQty > product.getStock()) {
-                newQty = product.getStock();
+            int currentQuantity = item.getQuantity() != null ? item.getQuantity() : 0;
+            int newQuantity = Math.min(currentQuantity + qtyToAdd, availableStock);
+            if (newQuantity <= 0) {
+                throw new IllegalArgumentException("Sản phẩm hiện đang tạm hết hàng");
             }
-            item.setQuantity(newQty);
+            item.setQuantity(newQuantity);
         } else {
-            if (product.getStock() != null && qtyToAdd > product.getStock()) {
-                qtyToAdd = product.getStock();
-            }
             CartItem newItem = CartItem.builder()
                     .cart(cart)
-                    .product(product)
-                    .quantity(qtyToAdd)
+                    .productId(productId)
+                    .quantity(Math.min(qtyToAdd, availableStock))
                     .build();
             cart.getItems().add(newItem);
         }
 
-        cart = cartRepository.save(cart);
-        return toDto(cart);
+        return toDto(cartRepository.save(cart));
     }
 
     @Override
     @Transactional
-    public CartDto updateItemQuantity(Long userId, String sessionId, Long productId, Integer quantity) {
-        Cart cart = getOrCreateCart(userId, sessionId);
+    public CartDto updateItemQuantity(Long customerId, String guestId, Long productId, Integer quantity) {
+        Cart cart = getOrCreateCart(customerId, guestId);
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
 
         if (quantity == null || quantity <= 0) {
-            cart.getItems().removeIf(i -> i.getProduct() != null && i.getProduct().getId().equals(productId));
+            cart.getItems().removeIf(item -> productId.equals(item.getProductId()));
         } else {
-            Optional<CartItem> existing = cart.getItems().stream()
-                    .filter(i -> i.getProduct() != null && i.getProduct().getId().equals(productId))
-                    .findFirst();
-
-            if (existing.isPresent()) {
-                int targetQty = quantity;
-                if (product.getStock() != null && targetQty > product.getStock()) {
-                    targetQty = product.getStock();
+            findItem(cart, productId).ifPresent(item -> {
+                int availableStock = product.getStock() != null ? product.getStock() : 0;
+                if (availableStock <= 0) {
+                    throw new IllegalArgumentException("Sản phẩm hiện đang tạm hết hàng");
                 }
-                existing.get().setQuantity(targetQty);
-            }
+                item.setQuantity(Math.min(quantity, availableStock));
+            });
         }
 
-        cart = cartRepository.save(cart);
-        return toDto(cart);
+        return toDto(cartRepository.save(cart));
     }
 
     @Override
     @Transactional
-    public CartDto removeItem(Long userId, String sessionId, Long productId) {
-        Cart cart = getOrCreateCart(userId, sessionId);
-        cart.getItems().removeIf(i -> i.getProduct() != null && i.getProduct().getId().equals(productId));
-        cart = cartRepository.save(cart);
-        return toDto(cart);
+    public CartDto removeItem(Long customerId, String guestId, Long productId) {
+        Cart cart = getOrCreateCart(customerId, guestId);
+        cart.getItems().removeIf(item -> productId.equals(item.getProductId()));
+        return toDto(cartRepository.save(cart));
     }
 
     @Override
     @Transactional
-    public void clearCart(Long userId, String sessionId) {
-        Cart cart = getOrCreateCart(userId, sessionId);
+    public void clearCart(Long customerId, String guestId) {
+        Cart cart = getOrCreateCart(customerId, guestId);
         cart.getItems().clear();
         cartRepository.save(cart);
     }
 
-    private Cart getOrCreateCart(Long userId, String sessionId) {
-        if (userId != null) {
-            Optional<Cart> userCart = cartRepository.findByCustomerIdWithItems(userId);
-            if (userCart.isPresent()) {
-                return userCart.get();
+    /**
+     * Resolve the owner exclusively from a trusted server-side identity. Guest
+     * identifiers are opaque values issued in an HttpOnly cookie; callers can
+     * never choose another customer's id through a query parameter.
+     */
+    private Cart getOrCreateCart(Long customerId, String guestId) {
+        if (customerId != null) {
+            if (!customerRepository.existsById(customerId)) {
+                throw new IllegalArgumentException("Không tìm thấy tài khoản khách hàng");
             }
 
-            Customer customer = customerRepository.findById(userId).orElse(null);
-            Cart newCart = Cart.builder().customer(customer).build();
-            return cartRepository.save(newCart);
+            Cart customerCart = cartRepository.findByCustomerIdWithItems(customerId).orElse(null);
+            if (guestId != null && !guestId.isBlank()) {
+                Cart guestCart = cartRepository.findBySessionIdWithItems(guestId).orElse(null);
+                if (guestCart != null && !java.util.Objects.equals(
+                        guestCart.getId(), customerCart == null ? null : customerCart.getId())) {
+                    if (customerCart == null) {
+                        // Convert the guest cart into the authenticated customer's cart.
+                        guestCart.setCustomerId(customerId);
+                        guestCart.setSessionId(null);
+                        return cartRepository.save(guestCart);
+                    }
+                    mergeGuestCart(customerCart, guestCart);
+                    cartRepository.delete(guestCart);
+                }
+            }
+            if (customerCart != null) {
+                return customerCart;
+            }
+            return cartRepository.save(Cart.builder().customerId(customerId).build());
         }
 
-        String actualSession = (sessionId != null && !sessionId.isBlank()) ? sessionId : "guest_session";
-        return cartRepository.findBySessionIdWithItems(actualSession)
-                .orElseGet(() -> cartRepository.save(Cart.builder().sessionId(actualSession).build()));
+        if (guestId == null || guestId.isBlank()) {
+            throw new IllegalArgumentException("Thiếu định danh giỏ hàng khách");
+        }
+        return cartRepository.findBySessionIdWithItems(guestId)
+                .orElseGet(() -> cartRepository.save(Cart.builder().sessionId(guestId).build()));
+    }
+
+    private void mergeGuestCart(Cart customerCart, Cart guestCart) {
+        for (CartItem guestItem : guestCart.getItems()) {
+            Product product = productRepository.findById(guestItem.getProductId()).orElse(null);
+            if (product == null) {
+                continue;
+            }
+            int availableStock = product.getStock() != null ? product.getStock() : 0;
+            if (availableStock <= 0) {
+                continue;
+            }
+            int guestQuantity = guestItem.getQuantity() != null ? guestItem.getQuantity() : 0;
+            Optional<CartItem> existing = findItem(customerCart, guestItem.getProductId());
+            if (existing.isPresent()) {
+                int combined = (existing.get().getQuantity() != null ? existing.get().getQuantity() : 0) + guestQuantity;
+                existing.get().setQuantity(Math.min(combined, availableStock));
+            } else {
+                CartItem item = CartItem.builder()
+                        .cart(customerCart)
+                        .productId(guestItem.getProductId())
+                        .quantity(Math.min(guestQuantity, availableStock))
+                        .build();
+                customerCart.getItems().add(item);
+            }
+        }
+        cartRepository.save(customerCart);
+    }
+
+    private Optional<CartItem> findItem(Cart cart, Long productId) {
+        return cart.getItems().stream()
+                .filter(item -> productId.equals(item.getProductId()))
+                .findFirst();
     }
 
     private CartDto toDto(Cart cart) {
+        List<Long> productIds = cart.getItems().stream()
+                .map(CartItem::getProductId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, Product> products = new HashMap<>();
+        productRepository.findAllById(productIds)
+                .forEach(product -> products.put(product.getId(), product));
+
         List<CartItemDto> items = new ArrayList<>();
         int totalItems = 0;
         long totalPrice = 0L;
 
-        if (cart.getItems() != null) {
-            for (CartItem item : cart.getItems()) {
-                Product p = item.getProduct();
-                if (p == null) continue;
-
-                int qty = item.getQuantity() != null ? item.getQuantity() : 0;
-                long price = p.getPrice() != null ? p.getPrice() : 0L;
-                long itemSubtotal = price * qty;
-
-                totalItems += qty;
-                totalPrice += itemSubtotal;
-
-                items.add(CartItemDto.builder()
-                        .id(item.getId())
-                        .productId(p.getId())
-                        .sku(p.getSku())
-                        .name(p.getName())
-                        .brand(p.getBrand())
-                        .category(p.getCategory())
-                        .price(price)
-                        .oldPrice(p.getOldPrice())
-                        .art(p.getArt())
-                        .tint(p.getTint())
-                        .stock(p.getStock())
-                        .quantity(qty)
-                        .subtotal(itemSubtotal)
-                        .build());
+        for (CartItem item : cart.getItems()) {
+            Product product = products.get(item.getProductId());
+            if (product == null) {
+                continue;
             }
+
+            int quantity = item.getQuantity() != null ? item.getQuantity() : 0;
+            long price = product.getPrice() != null ? product.getPrice() : 0L;
+            long itemSubtotal = price * quantity;
+
+            totalItems += quantity;
+            totalPrice += itemSubtotal;
+
+            items.add(CartItemDto.builder()
+                    .id(item.getId())
+                    .productId(product.getId())
+                    .sku(product.getSku())
+                    .name(product.getName())
+                    .brand(product.getBrand())
+                    .category(product.getCategory())
+                    .price(price)
+                    .oldPrice(product.getOldPrice())
+                    .art(product.getArt())
+                    .tint(product.getTint())
+                    .stock(product.getStock())
+                    .quantity(quantity)
+                    .subtotal(itemSubtotal)
+                    .build());
         }
 
         return CartDto.builder()
                 .id(cart.getId())
-                .userId(cart.getCustomer() != null ? cart.getCustomer().getId() : null)
-                .sessionId(cart.getSessionId())
                 .items(items)
                 .totalItems(totalItems)
                 .totalPrice(totalPrice)

@@ -1,0 +1,315 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_computer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_computer_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: Backend
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_computer_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      VNPAY_TMN_CODE: CI
+      VNPAY_HASH_SECRET: ci-only-vnpay-hash-secret
+      MANAGEMENT_HEALTH_RABBIT_ENABLED: "false"
+      OUTBOX_PUBLISHER_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Verify backend
+        # The repository tracks mvnw without an executable bit, so invoke it
+        # explicitly through bash instead of relying on Unix permissions.
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  catalog-service:
+    name: Catalog service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_catalog_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_catalog_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/catalog-service
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_catalog_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/catalog-service/pom.xml
+      - name: Verify Catalog service
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  catalog-contract:
+    name: Catalog contract parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_catalog_contract
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_catalog_contract"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_catalog_contract
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      VNPAY_TMN_CODE: CI
+      VNPAY_HASH_SECRET: ci-only-vnpay-hash-secret
+      MANAGEMENT_HEALTH_RABBIT_ENABLED: "false"
+      MANAGEMENT_HEALTH_REDIS_ENABLED: "false"
+      OUTBOX_PUBLISHER_ENABLED: "false"
+      TRUSTED_PROXY_REGEX: "^$"
+      PORT: 18080
+      MONOLITH_BASE_URL: http://127.0.0.1:18080
+      CATALOG_BASE_URL: http://127.0.0.1:18081
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: |
+            Backend/pom.xml
+            services/catalog-service/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build monolith and Catalog candidate
+        run: |
+          bash ./Backend/mvnw --batch-mode --no-transfer-progress -f Backend/pom.xml package -DskipTests
+          bash ./services/catalog-service/mvnw --batch-mode --no-transfer-progress -f services/catalog-service/pom.xml package -DskipTests
+      - name: Compare live product contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() {
+            kill "${CATALOG_PID:-}" "${BACKEND_PID:-}" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          # SERVER_PORT is a direct Spring Boot binding for server.port and
+          # would override the monolith's PORT placeholder if both were set.
+          unset SERVER_PORT
+          export PORT=18080
+          java -jar Backend/target/techzone-computer-1.0.0-SNAPSHOT.jar > /tmp/catalog-contract-backend.log 2>&1 &
+          BACKEND_PID=$!
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18080/api/products > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18080/api/products > /dev/null
+
+          unset PORT
+          export SERVER_PORT=18081
+          java -jar services/catalog-service/target/catalog-service-1.0.0-SNAPSHOT.jar > /tmp/catalog-contract-catalog.log 2>&1 &
+          CATALOG_PID=$!
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18081/actuator/health/readiness > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18081/actuator/health/readiness > /dev/null
+
+          node services/catalog-service/scripts/catalog-contract-check.mjs
+      - name: Show service logs on failure
+        if: failure()
+        run: |
+          cat /tmp/catalog-contract-backend.log || true
+          cat /tmp/catalog-contract-catalog.log || true
+
+  catalog-live-sync:
+    name: Catalog live-sync via RabbitMQ
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_computer
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_computer"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:3.13-management-alpine
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_computer
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      VNPAY_TMN_CODE: CI
+      VNPAY_HASH_SECRET: ci-only-vnpay-hash-secret
+      CATALOG_EVENTS_ENABLED: "true"
+      CATALOG_EVENTS_EXCHANGE: techzone.events
+      OUTBOX_PUBLISHER_ENABLED: "true"
+      MANAGEMENT_HEALTH_RABBIT_ENABLED: "false"
+      CATALOG_MESSAGING_ENABLED: "true"
+      CATALOG_RABBIT_HEALTH_ENABLED: "true"
+      RABBITMQ_HOST: 127.0.0.1
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      MONOLITH_BASE_URL: http://127.0.0.1:18080
+      CATALOG_BASE_URL: http://127.0.0.1:18081
+      ADMIN_EMAIL: quock@techzone.vn
+      ADMIN_PASSWORD: password
+      RABBITMQ_MANAGEMENT_URL: http://127.0.0.1:15672
+      PSQL_BIN: /usr/bin/psql
+      CATALOG_LIVE_SYNC_CLEANUP: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: |
+            Backend/pom.xml
+            services/catalog-service/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install psql client
+        run: sudo apt-get update -y && sudo apt-get install -y postgresql-client
+      - name: Build monolith and Catalog
+        run: |
+          bash ./Backend/mvnw --batch-mode --no-transfer-progress -f Backend/pom.xml package -DskipTests
+          bash ./services/catalog-service/mvnw --batch-mode --no-transfer-progress -f services/catalog-service/pom.xml package -DskipTests
+      - name: Set admin password for smoke test
+        run: |
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d techzone_computer -v ON_ERROR_STOP=1 -c 'UPDATE users SET password_hash = '"'"'$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG'"'"' WHERE email = '"'"'quock@techzone.vn'"'"';'
+      - name: Start backend and Catalog native
+        run: |
+          java -jar Backend/target/techzone-computer-1.0.0-SNAPSHOT.jar > /tmp/livesync-backend.log 2>&1 &
+          BACKEND_PID=$!
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18080/api/products > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18080/api/products > /dev/null
+
+          java -jar services/catalog-service/target/catalog-service-1.0.0-SNAPSHOT.jar > /tmp/livesync-catalog.log 2>&1 &
+          CATALOG_PID=$!
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:18081/actuator/health/readiness > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18081/actuator/health/readiness > /dev/null
+      - name: Run Catalog live-sync smoke test
+        run: node services/catalog-service/scripts/catalog-live-sync-check.mjs
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          cat /tmp/livesync-backend.log | tail -200 || true
+          cat /tmp/livesync-catalog.log | tail -200 || true
+
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run unit tests
+        run: pnpm exec vitest run
+      - name: Build frontend
+        run: pnpm build
+
+  gateway:
+    name: Gateway configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate nginx configuration
+        run: >-
+          docker run --rm
+          --add-host backend:127.0.0.1
+          --add-host catalog-service:127.0.0.1
+          --add-host frontend:127.0.0.1
+          -v "$PWD/gateway/nginx.conf:/etc/nginx/nginx.conf:ro"
+          nginx:1.27-alpine nginx -t

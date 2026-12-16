@@ -1,6 +1,5 @@
 package com.techzone.computer.modules.cart.entity;
 
-import com.techzone.computer.modules.user.entity.Customer;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -8,6 +7,11 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Cart ownership is intentionally represented by scalar identifiers. This keeps
+ * the cart schema stable while the Customer domain can later move behind an
+ * identity service without a JPA relation across module boundaries.
+ */
 @Entity
 @Table(name = "carts")
 @Getter
@@ -21,9 +25,8 @@ public class Cart {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+    @Column(name = "customer_id")
+    private Long customerId;
 
     @Column(name = "session_id", length = 100)
     private String sessionId;

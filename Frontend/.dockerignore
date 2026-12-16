@@ -1,0 +1,11 @@
+# Keep local configuration and build output out of the Docker build context.
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.idea/
+.vscode/
+.git/

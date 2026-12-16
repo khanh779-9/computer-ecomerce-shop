@@ -14,6 +14,15 @@ public interface VoucherService {
 
     VoucherValidationResult validate(String code, Long orderAmount);
 
+    /** Reserve a voucher for an order while enforcing global and per-customer limits. */
+    VoucherValidationResult reserve(String code, Long orderAmount, Long orderId, Long customerId);
+
+    /** Consume a previous reservation exactly once. */
+    void markUsed(Long orderId);
+
+    /** Release a previous reservation when the order is cancelled. */
+    void release(Long orderId);
+
     Voucher create(VoucherUpsertRequest req);
 
     Voucher update(Long id, VoucherUpsertRequest req);

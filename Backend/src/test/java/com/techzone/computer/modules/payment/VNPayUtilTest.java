@@ -12,8 +12,8 @@ class VNPayUtilTest {
 
     @Test
     void testHmacSHA512ProducesCorrectHash() {
-        String key = "RAOCTXGU2XFZ8TGUSWUXZNYAEBGQOZAW";
-        String data = "vnp_Amount=10000000&vnp_Command=pay&vnp_TmnCode=2QXUI4B4";
+        String key = "TEST_HMAC_SECRET_KEY";
+        String data = "vnp_Amount=10000000&vnp_Command=pay&vnp_TmnCode=TESTTMN";
 
         String hash = VNPayUtil.hmacSHA512(key, data);
 
@@ -26,7 +26,7 @@ class VNPayUtilTest {
         String key = "TEST_SECRET_KEY";
 
         Map<String, String> fields = new HashMap<>();
-        fields.put("vnp_TmnCode", "2QXUI4B4");
+        fields.put("vnp_TmnCode", "TESTTMN");
         fields.put("vnp_Amount", "1000000");
         fields.put("vnp_Command", "pay");
 
@@ -36,7 +36,7 @@ class VNPayUtilTest {
         Map<String, String> reversed = new HashMap<>();
         reversed.put("vnp_Command", "pay");
         reversed.put("vnp_Amount", "1000000");
-        reversed.put("vnp_TmnCode", "2QXUI4B4");
+        reversed.put("vnp_TmnCode", "TESTTMN");
 
         String hash2 = VNPayUtil.hashAllFields(reversed, key);
 

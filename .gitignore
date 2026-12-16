@@ -17,6 +17,9 @@ target/
 *.swp
 *.swo
 
+# Local OpenCode modernization tooling (not part of project CI)
+.github/modernize/
+
 # Logs
 *.log
 npm-debug.log*

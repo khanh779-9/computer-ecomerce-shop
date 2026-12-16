@@ -31,6 +31,12 @@ class OrderTotalsTest {
     }
 
     @Test
+    void totalRemainsWithinLongRange() {
+        assertEquals(Long.MAX_VALUE, OrderTotals.calculate(Long.MAX_VALUE, 0L, false));
+        assertEquals(Long.MAX_VALUE, OrderTotals.calculate(Long.MAX_VALUE, 0L, true));
+    }
+
+    @Test
     void discountIsCappedAtSubtotal() {
         assertEquals(30000, OrderTotals.calculate(100000, 999999, false));
         assertEquals(0, OrderTotals.calculate(100000, 999999, true));

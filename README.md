@@ -1,336 +1,392 @@
-# TechZone Computer E-Commerce Platform
+# TechZone Computer E-Commerce
 
-> Nền tảng thương mại điện tử chuyên biệt kinh doanh thiết bị tin học, máy tính & linh kiện công nghệ cao.  
-> Xây dựng theo kiến trúc hiện đại, phân tách hoàn toàn giữa Frontend, Backend (Modular Monolith), Cơ sở dữ liệu và Hạ tầng container hóa.
+> Nền tảng thương mại điện tử dành cho máy tính, linh kiện và thiết bị ngoại vi. Backend hiện là **modular monolith** đang được chuyển đổi an toàn sang microservices theo **Strangler Fig**, không big-bang.
 
----
+## 1. Trạng thái hiện tại
 
-## Mục Lục
-1. [Mô tả dự án & Công nghệ sử dụng](#1-mô-tả-dự-án--công-nghệ-sử-dụng)
-2. [Kiến trúc tổng quan hệ thống](#2-kiến-trúc-tổng-quan-hệ-thống)
-3. [Yêu cầu môi trường & Cài đặt](#3-yêu-cầu-môi-trường--cài-đặt)
-4. [Cấu hình PostgreSQL & Biến môi trường](#4-cấu-hình-postgresql--biến-môi-trường)
-5. [Hướng dẫn chạy Backend & Frontend](#5-hướng-dẫn-chạy-backend--frontend)
-6. [Seed dữ liệu & Tài khoản thử nghiệm](#6-seed-dữ-liệu--tài-khoản-thử-nghiệm)
-7. [API Endpoints chính & Hướng dẫn Test](#7-api-endpoints-chính--hướng-dẫn-test)
-8. [Chạy Unit Test & Integration Test](#8-chạy-unit-test--integration-test)
-9. [Cấu hình VNPay Sandbox (Bảo mật Secret)](#9-cấu-hình-vnpay-sandbox-bảo-mật-secret)
+### Đã hoàn thiện ở tầng reliability
 
----
+- Java 17 + Spring Boot 4 + Maven; frontend React 18 + TypeScript + Vite.
+- **Flyway là nguồn sự thật duy nhất cho schema**: `V1–V13`, `ddl-auto=validate`, không còn seed/migration thủ công lúc startup.
+- Cart ownership lấy từ JWT customer hoặc opaque HttpOnly cookie; client không còn tự gửi `userId`/`sessionId`.
+- Checkout có `Idempotency-Key`, request hash, PostgreSQL advisory lock và unique index theo customer hoặc guest cart session.
+- Order có state machine, soft delete, timeout, compensation tồn kho theo từng item và trạng thái `REFUND_REQUIRED`.
+- Product dùng soft-delete; sản phẩm deactivate bị ẩn khỏi catalog/detail/category và checkout từ chối mua, nhưng tồn kho, voucher và dữ liệu tài chính vẫn giữ tham chiếu lịch sử.
+- Voucher có reservation theo thời gian thực, giới hạn toàn cục/người dùng và trạng thái `RESERVED → USED/RELEASED`; DELETE chỉ deactivate để giữ audit.
+- VNPay có payment transaction ledger, webhook inbox chống xử lý trùng, semantic payload hash, audit trail, outbox và idempotency; amount phải là số nguyên VND hợp lệ và mọi phép nhân/tổng tiền đều có kiểm tra overflow.
+- Payment session có `Idempotency-Key`, request hash, advisory lock, unique index và trả lại đúng URL đã tạo khi retry.
+- Callback thành công áp dụng capture dưới order row lock; `provider_paid_at` quyết định capture đến trước hay sau deadline.
+- Một order giữ một accepted capture; capture thừa tạo refund work item riêng theo payment transaction.
+- Payment đã thu không thể bị callback thất bại muộn hạ cấp. Reconciliation định kỳ gắn capture bị bỏ sót và tạo refund work item khi cần.
+- Database ép accepted capture và refund work item thuộc đúng order qua composite foreign key; idempotency owner được mở rộng để hỗ trợ legacy key dài.
+- Lock ordering được chuẩn hóa: các luồng chạm order sẽ khóa order → payment transaction → refund advisory; checkout khóa product theo ID tăng dần.
+- Outbox dùng claim `FOR UPDATE SKIP LOCKED`, fencing token, stale-claim recovery, retry/backoff và idempotent projection. Payment event retry vô hạn; admin requeue event `FAILED` có audit append-only.
+- Có `X-Correlation-ID`, Actuator/Prometheus, healthchecks, CI cho backend và frontend; client IP chỉ được lấy qua proxy tin cậy.
+- Đã dựng **Catalog Service candidate** theo Clean Architecture tại `services/catalog-service`: schema `catalog` riêng, Flyway history riêng, contract `/api/catalog/v1/**`, backfill/reconciliation và ArchUnit để enforce dependency rule.
+- Guest order access token được gửi qua header `X-Order-Access-Token`; query parameter chỉ còn fallback tương thích và Gateway không ghi query string/referrer vào access log.
+- Redis cache dùng type allowlist, không deserialize được type ID ngoài application/collection/time đã duyệt.
+- JWT bắt buộc có `JWT_SECRET` riêng (không có default trong code), kiểm tra issuer và fail-fast khi dùng secret mẫu.
 
-## 1. Mô tả dự án & Công nghệ sử dụng
+### Kiến trúc hiện tại
 
-Hệ thống cung cấp giải pháp bán lẻ công nghệ toàn diện: Quản lý danh mục sản phẩm (PC, Laptop, CPU, VGA, RAM...), giỏ hàng, áp mã giảm giá (voucher), tra cứu bảo hành qua IMEI/Serial number, thanh toán trực tuyến qua VNPay và cổng quản trị vận hành nội bộ (Internal Ops/Admin).
-
-### Tech Stack Chi Tiết
-
-* **Frontend:**
-  * **Core**: React 18, TypeScript, Vite.
-  * **UI & Styling**: Tailwind CSS, Radix UI Primitives, Lucide Icons.
-  * **State & Data**: Zustand (Store), TanStack Query / Axios.
-  * **Testing**: Vitest.
-* **Backend:**
-  * **Core**: Java 21, Spring Boot (Spring MVC, Modular Monolith).
-  * **Security**: Spring Security 6, JWT (OAuth2 Resource Server / JJWT).
-  * **Persistence**: Spring Data JPA / Hibernate, Flyway Database Migrations.
-  * **Caching & Performance**: Redis 7 (Cache sản phẩm, giỏ hàng, phân trang).
-  * **Storage**: MinIO S3-compatible Object Storage (Lưu trữ ảnh sản phẩm, linh kiện).
-  * **Tài liệu API**: Springdoc OpenAPI / Swagger UI 3.
-* **Database:**
-  * PostgreSQL 16 (Full-text search, trigram search `pg_trgm`, UUID).
-* **DevOps & Infrastructure:**
-  * Docker & Docker Compose (Quản lý đa container: PostgreSQL, Redis, MinIO, Backend, Frontend).
-  * Maven Wrapper (`mvnw`).
-
----
-
-## 2. Kiến trúc tổng quan hệ thống
-
-Dự án áp dụng mô hình **Modular Monolith** kết hợp phân tầng (Layered Architecture):
-
-```mermaid
-flowchart TD
-    ClientApp["Client Layer (React / Vite :5173)"] --> APIRoute["HTTP / REST API (Port :8080)"]
-    
-    subgraph BackendApp ["Spring Boot Backend (Modular Monolith)"]
-        Security["Spring Security + JWT Filter"]
-        
-        subgraph Modules ["Domain Modules"]
-            UserMod["User & Customer Module"]
-            ProductMod["Product, Brand & Category Module"]
-            CartOrderMod["Cart, Order & Voucher Module"]
-            PaymentMod["Payment Module (VNPay / COD)"]
-            WarrantyMod["Warranty & Review Module"]
-        end
-        
-        Security --> Modules
-    end
-    
-    APIRoute --> Security
-    
-    subgraph InfrastructureLayer ["Data & Storage Layer"]
-        PostgresDB[(PostgreSQL 16\nMaster DB)]
-        RedisCache[(Redis 7\nCache & Session)]
-        MinioStore[(MinIO Storage\nMedia/Images)]
-    end
-    
-    Modules --> PostgresDB
-    Modules --> RedisCache
-    Modules --> MinioStore
+```text
+React/Vite
+   │
+   ▼
+Nginx reverse proxy / Gateway edge (gateway/nginx.conf)
+   ├── /api/catalog/v1/** ──► Catalog Service candidate (:8081)
+   │                        └── schema PostgreSQL "catalog"
+   └── user traffic ────────► Spring Boot modular monolith
+                              ├── user / auth
+                              ├── product / catalog (write source + fallback)
+                              ├── cart / order / voucher
+                              ├── payment / VNPay
+                              ├── warranty / review / wishlist
+                              └── outbox / inbox / observability
+                                 │
+                                 ├── PostgreSQL (hiện tại)
+                                 ├── Redis (cache, rate limit)
+                                 ├── MinIO (media)
+                                 └── RabbitMQ (hạ tầng đã chuẩn bị cho giai đoạn tách service)
 ```
 
-* **Frontend** giao tiếp với **Backend** thông qua RESTful APIs chuẩn JSON.
-* **Xác thực**: JWT Bearer Token đính kèm trong header `Authorization: Bearer <token>`.
-* **Phân quyền người dùng**:
-  * **CUSTOMER / USER**: Đăng nhập mua hàng, áp voucher, xem giỏ hàng, tra cứu bảo hành.
-  * **ADMIN / STAFF**: Quản lý kho, xử lý đơn hàng, thêm sửa sản phẩm, đối soát thanh toán tại route `/internal/*`.
+Catalog candidate hiện chỉ phục vụ contract versioned và shadow read; **frontend vẫn nhận response từ monolith**, chưa có user-traffic cutover.
 
----
+Chi tiết lộ trình và chiến lược rollback: [MICROSERVICES_ARCHITECTURE.md](./MICROSERVICES_ARCHITECTURE.md).
 
-## 3. Yêu cầu môi trường & Cài đặt
+## 2. Yêu cầu môi trường
 
-Trước khi bắt đầu, hãy đảm bảo máy tính đã cài đặt các công cụ sau:
+| Công cụ | Phiên bản |
+|---|---|
+| JDK | 17+ |
+| Maven | 3.9+ hoặc dùng `Backend/mvnw.cmd` |
+| Node.js | 22+ |
+| pnpm | 12.x |
+| PostgreSQL | 16+ |
+| Redis | 7+ |
+| Docker Compose | Chỉ dùng để chạy hạ tầng/demo; không cần cho kiểm thử web |
 
-| Công cụ | Phiên bản khuyến nghị | Kiểm tra cài đặt |
-| :--- | :--- | :--- |
-| **Java Development Kit (JDK)** | **Java 21 LTS** (hoặc tối thiểu Java 17) | `java -version` |
-| **Node.js** | `>= 20.x LTS` | `node -v` |
-| **Package Manager (pnpm)** | `>= 9.x` (`npm install -g pnpm`) | `pnpm -v` |
-| **Docker & Docker Compose** | Docker Desktop 4.x trở lên | `docker --version` |
-| **Git** | Phiên bản mới nhất | `git --version` |
+## 3. Chạy local bằng môi trường có sẵn
 
----
+### 3.1. Database và cấu hình
 
-## 4. Cấu hình PostgreSQL & Biến môi trường
+Tạo database rỗng:
 
-### 4.1. Cấu hình Backend (`Backend/.env`)
-Copy file mẫu từ `Backend/.env.example` sang `Backend/.env`:
-
-```bash
-cd Backend
-cp .env.example .env     # Trên Linux/macOS
-copy .env.example .env   # Trên Windows PowerShell / CMD
+```powershell
+createdb -U postgres techzone_computer
 ```
 
-Nội dung cấu hình quan trọng trong `Backend/.env`:
+Sao chép cấu hình mẫu:
+
+```powershell
+Copy-Item Backend/.env.example Backend/.env
+Copy-Item Frontend/.env.example Frontend/.env
+```
+
+Bắt buộc thay trong `Backend/.env`:
 
 ```properties
-# Database PostgreSQL
 DB_URL=jdbc:postgresql://localhost:5432/techzone_computer
 DB_USERNAME=postgres
-DB_PASSWORD=postgres
-
-# Redis Caching
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_PASSWORD=
-
-# MinIO Object Storage
-MINIO_ENDPOINT=http://localhost:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET=computer-shop-storage
-STORAGE_MINIO_ENABLED=true
-
-# Bảo mật JWT
-JWT_ISSUER=techzone-api
-JWT_SECRET=techzone-super-secret-key-at-least-32-characters-long-2026
-
-# Server Port & CORS
-SERVER_PORT=8080
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
-
-# VNPay Sandbox (Xem chi tiết ở mục 9)
-VNPAY_TMN_CODE=YOUR_SANDBOX_TMN_CODE
-VNPAY_HASH_SECRET=YOUR_SANDBOX_HASH_SECRET
-VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-VNPAY_RETURN_URL=http://localhost:5173/checkout
+DB_PASSWORD=<your-password>
+JWT_SECRET=<random-secret-at-least-32-characters>
+JWT_ISSUER=techzone-computer
+VNPAY_TMN_CODE=<your-tmn-code>
+VNPAY_HASH_SECRET=<your-hash-secret>
+REDIS_SSL=false
 ```
 
-### 4.2. Cấu hình Frontend (`Frontend/.env`)
-Tạo file `Frontend/.env` (hoặc `.env.local`):
+Không dùng `Database/init.sql` để migration thủ công. File này là tài liệu SQL legacy; Flyway migration mới là nguồn chuẩn.
 
-```properties
-VITE_API_BASE_URL=http://localhost:8080/api
-```
+Backend **không có default cho `JWT_SECRET`** và sẽ không khởi động nếu biến này thiếu hoặc vẫn là giá trị mẫu. Với profile `prod`, ứng dụng còn fail-fast nếu DB password, VNPay secret, CORS origin, secure cookie hoặc trusted-proxy policy chưa được cấu hình an toàn.
 
----
+`DB_URL`/`DATABASE_URL` được chuẩn hóa trước khi datasource bind (hỗ trợ URL `postgres://` và `jdbc:postgresql://`); credential được đọc riêng từ `DB_USERNAME`/`DB_PASSWORD`. Khi không có URL deployment, cấu hình Spring datasource chuẩn vẫn được giữ nguyên.
 
-## 5. Hướng dẫn chạy Backend & Frontend
+### 3.2. Backend
 
-### Cách 1: Chạy trực tiếp (Local Development) - Khuyến nghị khi lập trình
-
-#### Bước 1: Khởi động cơ sở dữ liệu và dịch vụ hỗ trợ qua Docker
-Không cần cài đặt thủ công Postgres/Redis/MinIO lên máy, chỉ cần chạy:
-```bash
-docker compose up -d postgres redis minio
-```
-
-#### Bước 2: Chạy Backend (Spring Boot)
-Mở một terminal mới:
-```bash
+```powershell
 cd Backend
-# Trên Windows:
 .\mvnw.cmd spring-boot:run
-
-# Trên Linux/macOS:
-./mvnw spring-boot:run
 ```
-* Backend sẽ khởi động tại: `http://localhost:8080`
-* Tài liệu Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 
-#### Bước 3: Chạy Frontend (React / Vite)
-Mở terminal thứ hai:
-```bash
+Ứng dụng tự chạy Flyway `V1–V13`, sau đó Hibernate chỉ validate schema. API dùng `http://localhost:2433` khi copy `Backend/.env.example` (`PORT=2433`), hoặc `http://localhost:8080` khi không có file `.env`; cần `JWT_SECRET` hợp lệ trước khi start.
+
+Tài liệu API: `http://localhost:<port>/swagger-ui/index.html`
+
+### 3.3. Frontend
+
+```powershell
 cd Frontend
 pnpm install
 pnpm dev
 ```
-* Giao diện khách hàng (Customer Portal): `http://localhost:5173`
-* Giao diện quản trị (Admin Portal): `http://localhost:5173/internal`
 
----
+Frontend dùng `VITE_API_URL`; nếu để trống, Vite proxy `/api` tới backend local.
 
-### Cách 2: Chạy trọn gói toàn bộ hệ thống bằng Docker Compose
+### 3.4. Catalog Service candidate
 
-Dành cho việc kiểm thử môi trường production hoặc demo nhanh:
-
-```bash
-docker compose up -d --build
-```
-Dịch vụ sẽ tự động build và chạy:
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:8080`
-- MinIO Web Console: `http://localhost:9001` (User/Pass: `minioadmin` / `minioadmin`)
-
-Để dừng toàn bộ hệ thống:
-```bash
-docker compose down
+```powershell
+cd services/catalog-service
+$env:DB_URL='jdbc:postgresql://127.0.0.1:5432/techzone_computer'
+$env:DB_USERNAME='postgres'
+$env:DB_PASSWORD='123'
+$env:SERVER_PORT='8081'
+mvn.cmd spring-boot:run
 ```
 
----
+Service dùng Clean Architecture: `domain` không framework, `application` chỉ phụ thuộc domain port, `infrastructure` hiện thực JPA port và `interfaces` chỉ gọi use case. `CatalogArchitectureTest` enforce các ranh giới này bằng ArchUnit.
 
-## 6. Seed dữ liệu & Tài khoản thử nghiệm
+API candidate:
 
-Khi Docker khởi chạy PostgreSQL lần đầu tiên, file SQL khởi tạo `Database/init.sql` (hoặc các file Flyway migration `V1...`, `V2...`) sẽ tự động chạy để tạo bảng và nạp dữ liệu mẫu (sản phẩm PC, linh kiện, thương hiệu Asus, MSI, Dell, voucher...).
+- `GET /api/catalog/v1/products?search=&category=`
+- `GET /api/catalog/v1/products/{id}`
+- `GET /api/catalog/v1/products/categories`
+- `GET /api/catalog/v1/products/bestsellers`
+- `GET /api/catalog/v1/products/latest`
 
-### Danh sách tài khoản thử nghiệm có sẵn:
+Flyway của Catalog dùng schema `catalog` và history `catalog.catalog_flyway_schema_history`. `V1` tạo read model; `V2` backfill chuyển tiếp một lần từ `public.products`. `V3` bổ sung inbox, projection version, projection audit, semantic conflict audit và rejection audit. Trước shadow/canary, chạy `services/catalog-service/scripts/catalog-sync.sql` và `catalog-reconciliation.sql`.
 
-| Loại tài khoản | Email đăng nhập | Mật khẩu mặc định | Quyền hạn (Role) | Mô tả |
-| :--- | :--- | :--- | :--- | :--- |
-| **Quản trị viên (Admin)** | `quock@techzone.vn` | `123456` | `ADMIN` | Toàn quyền quản trị kho, đơn hàng, khách hàng |
-| **Vận hành (Staff)** | `ops@techzone.vn` | `123456` | `ADMIN` | Quản lý vận hành đơn hàng và khiếu nại |
-| **Khách hàng thường** | `customer@techzone.vn` | `123456` | `CUSTOMER` | Khách mua hàng, điểm tích lũy Bạc |
-| **Khách hàng VIP** | `vip@techzone.vn` | `123456` | `CUSTOMER` | Hạng thẻ Kim Cương (tích điểm nhiều) |
+### Catalog live-sync (opt-in)
 
-> **Cách seed lại dữ liệu thủ công nếu cần:**  
-> Nếu bạn muốn reset và nạp lại dữ liệu, chạy lệnh:
-> ```bash
-> docker compose exec -T postgres psql -U postgres -d techzone_computer < Database/init.sql
-> ```
+Live-sync giữa monolith và Catalog **mặc định tắt** (`CATALOG_EVENTS_ENABLED=false` ở backend, `CATALOG_MESSAGING_ENABLED=false` ở Catalog). Monolith vẫn là write source duy nhất; Catalog nhận full snapshot qua transactional outbox + RabbitMQ khi operator bật opt-in.
 
----
+Flow:
+- Product mutation ở monolith tăng `catalog_version` và enqueue event vào outbox (`delivery_scope = EXTERNAL`) cùng transaction.
+- Outbox processor publish ra RabbitMQ exchange `techzone.events`, chỉ đánh dấu `PUBLISHED` sau publisher confirm và mandatory-return check.
+- Catalog consumer parse envelope, kiểm tra payload hash, chốt inbox + projection mutation + audit cùng transaction (advisory lock theo product), rồi xác nhận.
+- Event trùng (DUPLICATE) không gây mutation mới. Event ID hoặc source version được dùng lại với payload khác bị conflict, đánh dấu inbox `REJECTED`, ghi `event_conflicts`, không ghi đè read model. Envelope-invalid bị reject sang DLQ.
+- Bounded retry cho projection failure; sau attempts hết vào DLQ. Admin có thể đối soát qua reconciliation script và requeue sau khi sửa.
 
-## 7. API Endpoints chính & Hướng dẫn Test
+Cấu hình liên quan (xem `.env.example`):
+- Backend: `CATALOG_EVENTS_ENABLED`, `CATALOG_EVENTS_EXCHANGE`, `CATALOG_EVENTS_CONFIRM_TIMEOUT_MS`, `CATALOG_EVENTS_FIXED_DELAY_MS`.
+- Catalog: `CATALOG_MESSAGING_ENABLED`, `CATALOG_RABBIT_HEALTH_ENABLED`, `RABBITMQ_HOST/PORT/USERNAME/PASSWORD`, `CATALOG_EVENTS_*`.
 
-Bạn có thể test trực tiếp thông qua **Swagger UI** tại `http://localhost:8080/swagger-ui/index.html` hoặc dùng Postman / cURL.
+## 4. Kiểm thử
 
-### 7.1. Authentication (`/api/auth`)
-* `POST /api/auth/login`: Đăng nhập lấy JWT Bearer token.
-* `POST /api/auth/register`: Đăng ký tài khoản khách hàng mới.
-* `GET /api/auth/me`: Lấy thông tin user hiện tại (yêu cầu header `Authorization: Bearer <token>`).
-
-**Ví dụ test cURL Đăng nhập:**
-```bash
-curl -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d "{\"email\": \"quock@techzone.vn\", \"password\": \"123456\"}"
-```
-
-### 7.2. Sản phẩm & Danh mục (`/api/products`, `/api/brands`, `/api/categories`)
-* `GET /api/products`: Danh sách sản phẩm kèm lọc theo category, brand, giá, phân trang.
-* `GET /api/products/{id}`: Chi tiết thông số kỹ thuật sản phẩm máy tính/linh kiện.
-* `POST /api/products`: Tạo mới sản phẩm (Quyền `ADMIN`).
-
-### 7.3. Đơn hàng & Giỏ hàng (`/api/orders`, `/api/cart`)
-* `GET /api/cart`: Lấy thông tin giỏ hàng của user.
-* `POST /api/cart/items`: Thêm sản phẩm vào giỏ hàng.
-* `POST /api/orders`: Tạo đơn đặt hàng mới.
-* `GET /api/orders/{id}`: Tra cứu trạng thái đơn hàng.
-
-### 7.4. Bảo hành & Hậu mãi (`/api/warranty`)
-* `GET /api/warranty/lookup?serialNumber=...`: Tra cứu thời hạn và lịch sử bảo hành linh kiện.
-
----
-
-## 8. Chạy Unit Test & Integration Test
-
-Hệ thống được viết đầy đủ test suite bao phủ các module trọng yếu (`Order`, `Payment`, `VNPay`, `Voucher`, `Stock`, `Cart`, `User/Auth`).
-
-### 8.1. Chạy toàn bộ Test Suite (Maven Wrapper)
+### Backend
 
 ```powershell
 cd Backend
 .\mvnw.cmd clean test
 ```
-*(Trên Linux/macOS: `./mvnw clean test`)*
 
-### 8.2. Chạy riêng từng Unit Test
+Integration test migration cần PostgreSQL. Truyền thông số database khi chạy test:
 
 ```powershell
-# Test quy trình thanh toán VNPay
-.\mvnw.cmd test -Dtest=PaymentServiceTest
-
-# Test quy trình kiểm tra tồn kho & tạo đơn hàng
-.\mvnw.cmd test -Dtest=OrderServiceTest
-
-# Test tính hợp lệ của mã giảm giá (Voucher)
-.\mvnw.cmd test -Dtest=VoucherServiceTest
+$env:DB_URL='jdbc:postgresql://127.0.0.1:5432/techzone_computer'
+$env:DB_USERNAME='postgres'
+$env:DB_PASSWORD='123'
+.\mvnw.cmd test
 ```
 
-### 8.3. Chạy Integration Test (Testcontainers)
-Dự án sử dụng **Testcontainers** để tự động kéo container PostgreSQL độc lập khi chạy integration test:
+Rehearsal migration phải chạy trên database sạch. Sau khi tạo database tạm, chạy `DbMigrateRunnerTest` với `DB_URL` trỏ tới database đó; test xác nhận Flyway đủ `V1–V13`, JPA validate schema và index/constraint mới. Xóa database tạm sau khi kiểm thử.
+
+Các test quan trọng:
+
+- `DbMigrateRunnerTest`: Flyway history, bảng/index reliability, idempotent outbox insert, column của atomic capture/compensation và composite FK tài chính.
+- `CartServiceTest`: ownership/merge guest-cart, giới hạn tồn kho.
+- `OrderServiceTest`: scoped idempotency, state machine, atomic capture, compensation theo item, lock product theo ID và chặn overflow tổng tiền/số lượng.
+- `VoucherServiceTest`: reservation và usage limit.
+- `VNPayServiceTest`: checksum, webhook dedup, payload conflict, amount mismatch, late failure callback và lỗi xử lý có thể retry.
+- `VNPayPaymentIdempotencyTest`: request-hash conflict, trả lại payment session gốc, session hết hạn.
+- `PaymentRefundServiceTest`, `PaymentReconciliationServiceTest`: refund work item theo transaction, thứ tự khóa transaction → advisory, capture bị bỏ sót và duplicate capture.
+- `OutboxEventProcessorTest`, `OutboxRecoveryServiceTest`: fencing token, retry/backoff, payment-critical retry và admin recovery audit.
+- `OrderExpirationProcessorTest`: timeout transition và outbox event cùng transaction.
+- `OrderControllerAccessTokenTest`: ưu tiên header access token và không để guest đọc đơn của người khác.
+- `RedisConfigTest`, `DatasourceUrlNormalizerTest`: cache type allowlist và chuẩn hóa datasource an toàn.
+- `ProductServiceTest`: soft-delete ẩn khỏi catalog, checkout chặn sản phẩm inactive và chặn overflow bộ đếm tồn kho.
+- `VoucherRedemptionTest`: builder giữ đúng mặc định tài chính của voucher reservation.
+
+### Frontend
+
 ```powershell
-.\mvnw.cmd test -Dtest=*IntegrationTest
-```
-> **Lưu ý**: Cần bật Docker Desktop trước khi chạy Integration Test với Testcontainers.
-
----
-
-## 9. Cấu hình VNPay Sandbox (Bảo mật Secret)
-
-Để thử nghiệm tính năng thanh toán online mà không làm lộ thông tin bí mật kinh doanh lên Github:
-
-### 9.1. Nguyên tắc bảo mật quan trọng
-1. **Tuyệt đối không commit file `.env` lên Git**: File `.env` đã được cấu hình trong `.gitignore`.
-2. Chỉ đưa các biến không mang giá trị thật vào file mẫu `.env.example`.
-
-### 9.2. Lấy thông tin tài khoản VNPay Sandbox
-Đăng ký hoặc sử dụng tài khoản thử nghiệm từ [VNPay Sandbox Portal](https://sandbox.vnpayment.vn/devreg/):
-* **VNPAY_TMN_CODE**: Mã định danh merchant (Terminal ID).
-* **VNPAY_HASH_SECRET**: Khóa bí mật dùng để tạo và kiểm tra chữ ký số SHA512 (Checksum).
-
-Điền 2 giá trị này vào file `.env` trên máy cá nhân của bạn:
-```properties
-VNPAY_TMN_CODE=YOUR_SANDBOX_TMN_CODE
-VNPAY_HASH_SECRET=YOUR_SANDBOX_HASH_SECRET
-VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-VNPAY_RETURN_URL=http://localhost:5173/checkout
+cd Frontend
+pnpm exec vitest run
+pnpm build
 ```
 
-### 9.3. Thông tin thẻ ngân hàng thử nghiệm trên môi trường Sandbox
+Không dùng `pnpm test -- --run`: script `pnpm test` đang chạy Vitest ở watch mode.
 
-Khi được chuyển hướng tới trang thanh toán VNPay, sử dụng thông tin thẻ test sau:
+### Catalog Service
 
-* **Ngân hàng**: `NCB`
-* **Số thẻ**: `9704198526191432198`
-* **Tên chủ thẻ**: `NGUYEN VAN A`
-* **Ngày phát hành**: `07/15`
-* **Mã OTP**: `123456`
+```powershell
+cd services/catalog-service
+$env:DB_URL='jdbc:postgresql://127.0.0.1:5432/techzone_computer'
+$env:DB_USERNAME='postgres'
+$env:DB_PASSWORD='123'
+mvn.cmd test
+```
 
-Thanh toán sẽ tự động trả kết quả về callback URL và cập nhật trạng thái đơn hàng sang `PAID`.
+Khi monolith và Catalog cùng chạy, kiểm tra contract parity bằng script không cần npm dependency:
 
----
+```powershell
+$env:MONOLITH_BASE_URL='http://127.0.0.1:18080'
+$env:CATALOG_BASE_URL='http://127.0.0.1:18081'
+node services/catalog-service/scripts/catalog-contract-check.mjs
+```
 
-## License & Tác quyền
-Dự án được phát triển phục vụ mục đích học tập và nghiên cứu công nghệ e-commerce.
+Verification local gần nhất (2026-12-16): backend **146/146 test**, Catalog **31/31 test**, frontend **6/6 test**, production build, Compose config và `nginx -t` đều pass. Clean-database rehearsal chạy monolith `V1–V14` rồi Catalog `V1–V3`, sau đó contract parity pass; Catalog data parity là **36/36 active, 0 mismatch** cho products/categories/bestsellers/latest/detail. CI đã có job `catalog-live-sync` chạy outbox → RabbitMQ confirm → inbox/projection với RabbitMQ container, bao gồm duplicate idempotency, conflict audit và invalid-envelope DLQ.
+
+## 5. API quan trọng và idempotency
+
+### Tạo order
+
+```http
+POST /api/orders
+Authorization: Bearer <customer-token>
+Idempotency-Key: checkout-<uuid>
+Content-Type: application/json
+```
+
+- Cùng key + cùng payload: trả lại order đã tạo, không trừ kho lần hai.
+- Cùng key + khác payload hoặc khác customer: `409 Conflict`.
+- Key dài 16–128 ký tự, chỉ gồm `A-Z a-z 0-9 . _ : -`; không ghi key vào log ứng dụng.
+- Guest checkout nhận signed `accessToken` có hạn 24 giờ để tra cứu đơn và tạo phiên VNPay.
+
+Khi đọc đơn guest, client phải gửi token qua header để không đưa bearer-like secret vào URL/log:
+
+```http
+GET /api/orders/123
+X-Order-Access-Token: <guest-access-token>
+```
+
+`accessToken` query parameter vẫn được backend chấp nhận để tương thích client cũ, nhưng frontend mới không dùng nó.
+
+### Tạo phiên VNPay
+
+```http
+POST /api/payment/vnpay/create-payment
+Idempotency-Key: payment-<uuid>
+Content-Type: application/json
+```
+
+Body:
+
+```json
+{
+  "orderId": 123,
+  "bankCode": "NCB",
+  "accessToken": "<guest-access-token-or-empty>"
+}
+```
+
+- Cùng key + cùng order/bank code: trả lại đúng URL thanh toán đã tạo, kể cả khi transaction đã ở trạng thái terminal.
+- Cùng key + payload khác: `409 Conflict`.
+- Order deadline là nguồn authoritative. Session expiry được giới hạn theo deadline; callback đến muộn tạo `REFUND_REQUIRED`.
+- Webhook trùng event key nhưng khác semantic payload bị từ chối để chặn replay gây sai.
+
+### Refund work queue
+
+Admin có thể xem các yêu cầu hoàn tiền đang chờ:
+
+```http
+GET /api/internal/payment/refunds
+Authorization: Bearer <admin-token>
+```
+
+Backend không tự đánh dấu `COMPLETED`. Việc gọi API hoàn tiền thật của VNPay cần provider adapter hoặc thao tác đối soát có audit; cho tới lúc đó trạng thái là `PENDING`, tránh mất tiền trong im lặng.
+
+Runbook tối thiểu cho operator:
+
+1. Lấy backlog `PENDING` qua endpoint trên và đối chiếu `payment_transactions`/`payment_transaction_events`.
+2. Xác minh giao dịch với VNPay theo `provider_reference`; chỉ tạo bản ghi hoàn tiền sau khi có bằng chứng provider.
+3. Không sửa trực tiếp `payment_transactions.status` thành `COMPLETED`; ledger và refund work item phải được cập nhật cùng audit.
+4. Nếu adapter hoàn tiền chưa có, giữ `PENDING` và chuyển ca xử lý tài chính.
+
+### Đối soát capture
+
+Scheduler `PaymentReconciliationScheduler` quét các transaction `SUCCEEDED`/`REFUND_REQUIRED` chưa gắn vào accepted order capture và chưa có refund work item. Mỗi transaction được xử lý idempotent dưới order row lock:
+
+- Capture hợp lệ được gắn vào order và chuyển sang `PAID`.
+- Capture sau deadline hoặc sau cancellation tạo `REFUND_REQUIRED` và refund work item.
+- Capture trùng với accepted transaction tạo refund work item riêng cho transaction thừa.
+
+Cấu hình batch và chu kỳ chạy bằng `PAYMENT_RECONCILIATION_BATCH_SIZE`, `PAYMENT_RECONCILIATION_FIXED_DELAY_MS` và `PAYMENT_RECONCILIATION_INITIAL_DELAY_MS`.
+
+### Requeue outbox
+
+Admin có thể requeue event outbox ở trạng thái `FAILED`:
+
+```http
+POST /api/internal/outbox/events/123/requeue
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+
+{
+  "reason": "Đã sửa lỗi projection, replay event"
+}
+```
+
+Endpoint từ chối event không ở trạng thái `FAILED`, reset counter/backoff và ghi actor, reason, timestamp vào `outbox_event_recovery_audits`. Payment-critical event không chuyển `FAILED`, nên operator không requeue các event này.
+
+## 6. Vận hành và observability
+
+- Liveness/readiness: `/actuator/health/liveness`, `/actuator/health/readiness`.
+- Prometheus: `/actuator/prometheus` (yêu cầu token `ADMIN`).
+- Mọi response có `X-Correlation-ID`; ID không an toàn từ client sẽ được thay bằng UUID.
+- Log ghi `correlationId` qua MDC; outbox lưu cùng correlation id tại thời điểm phát sinh.
+- Metrics outbox: `techzone_outbox_events_claimed_total`, `techzone_outbox_events_published_total`, `techzone_outbox_events_failed_total`.
+- Payment reconciliation chạy định kỳ; log lỗi giữ nguyên transaction để chu kỳ sau thử lại.
+- Outbox recovery lưu audit append-only trong `outbox_event_recovery_audits`; không sửa ledger hoặc trạng thái tài chính trực tiếp.
+- Client IP cho rate limit/VNPay lấy từ RemoteIpValve của Tomcat; không tin header forwarding do client tự gửi trực tiếp.
+- Gateway access log chỉ ghi path không có query string và không ghi `Referer`, tránh rò `accessToken` của guest.
+- Redis cache deserialize dùng type allowlist; type ID không được phép bị từ chối thay vì khởi tạo class tùy ý.
+- Profile `prod` yêu cầu `TRUSTED_PROXY_REGEX` rõ ràng. Dùng `^$` nếu app không có reverse proxy; nếu có proxy, chỉ trust đúng IP/range của proxy đó.
+- Graceful shutdown và timeout shutdown phase được cấu hình.
+- Rabbit health mặc định không làm backend fail khi broker chưa được bật.
+
+## 7. Gateway / hạ tầng Compose
+
+`gateway/nginx.conf` cung cấp edge routing, timeout, rate limit và correlation propagation. Compose chỉ khai báo cấu hình:
+
+```powershell
+docker compose up -d postgres redis minio rabbitmq
+docker compose up -d --build backend catalog-service frontend gateway
+```
+
+Các URL:
+
+- Gateway (entry point duy nhất của web demo): `http://localhost:8088`
+- RabbitMQ management (chỉ bind loopback): `http://localhost:15672`
+- PostgreSQL/Redis/MinIO/RabbitMQ (chỉ bind loopback): `localhost:5432/6379/9000/5672`
+
+Compose không publish trực tiếp backend, Catalog hoặc frontend; request web phải đi qua Gateway để không bypass correlation ID, timeout và rate-limit edge. Các service nội bộ vẫn giao tiếp qua Docker network.
+
+Gateway hiện có hai hành vi tách biệt:
+
+- `/api/catalog/**` trỏ tới Catalog candidate.
+- `/api/products`, `/categories`, `/bestsellers`, `/latest` vẫn trả từ monolith, đồng thời mirror read-only sang Catalog. Lỗi mirror không thay đổi user response.
+
+Gateway **không phụ thuộc health của Catalog** để khởi động. Nếu candidate lỗi, traffic fallback của monolith vẫn phải hoạt động.
+
+`Backend/.dockerignore` và `Frontend/.dockerignore` loại `.env`, build output và local artifact khỏi Docker build context; chỉ `.env.example` được giữ lại làm tài liệu cấu hình.
+
+Không chạy backend/frontend bằng Docker trong quy trình kiểm thử ứng dụng; dùng JDK/Maven và Node/pnpm native.
+
+## 8. Quy tắc migration và rollback
+
+1. Migration chỉ tiến, không sửa file đã áp dụng trên môi trường dùng chung.
+2. Mỗi thay đổi schema phải kèm migration mới và tương thích với code cũ trong thời gian deploy.
+3. Dữ liệu chuyển dịch theo **expand → migrate → contract**.
+4. Trước migration lớn: backup, kiểm tra volume, rehearsal trên database copy.
+5. Rollback ưu tiên rollback code/route; chỉ revert schema khi migration đã được thiết kế theo hướng backward-compatible.
+6. Không bật big-bang, không tách toàn bộ module cùng lúc.
+7. `V11` bổ sung payment request hash, URL phiên thanh toán và correlation id của outbox.
+8. `V12` bổ sung atomic capture link, checkout owner, compensation theo item và outbox recovery audit; migration cũ không được sửa sau khi đã áp dụng.
+9. `V13` thêm composite foreign key buộc capture/refund transaction thuộc đúng order và mở rộng cột checkout idempotency owner; migration cũ không được sửa sau khi đã áp dụng.
+10. Flyway của Catalog là authority riêng cho schema `catalog`; không dùng Flyway của monolith để sửa schema của service mới.
+
+## 9. Lưu ý vận hành hiện tại
+
+- Vẫn dùng một PostgreSQL instance và các bảng hiện tại; chưa tạo 7 database.
+- RabbitMQ đã có topology hạ tầng nhưng outbox hiện phục vụ projection nội bộ; publish xuyên service được bật ở giai đoạn tách Order/Payment.
+- Chưa có service discovery; Gateway dùng route tĩnh để tránh thêm dependency vô ích.
+- `docker-compose.yml` là profile local/demo: secret mặc định chỉ dành cho local, production phải dùng secret/config riêng và profile `prod`.
+- Refund provider chưa được tự động hóa vì API hoàn tiền phụ thuộc cấu hình merchant VNPay.
+- Credential VNPay cũ vẫn còn trong Git history. Phải rotate tại provider trước khi triển khai; việc rewrite history cần phê duyệt riêng vì thay đổi commit hash và force-push.
+- `gateway/nginx.conf` đã pass `nginx -t` bằng image `nginx:1.27-alpine` và CI có job validate config. Vẫn phải chạy lại validation trên đúng image/deploy artifact trước mỗi lần đổi traffic.
+- Catalog candidate đã có data/HTTP parity local nhưng chưa có canary, SLO baseline hoặc rollback rehearsal ở staging; vì vậy chưa được chuyển traffic người dùng từ monolith. Live-sync outbox/inbox đã dựng và CI có job kiểm thử, nhưng chỉ bật khi operator opt-in (`CATALOG_*_ENABLED=true`) và đã xem xét runbook DLQ/reconciliation/rollback.
+
+## 10. License
+
+Dự án phục vụ mục đích học tập và nghiên cứu.

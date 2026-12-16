@@ -94,15 +94,13 @@ public class RedisRateLimitingFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
-        }
-        String xRealIp = request.getHeader("X-Real-IP");
-        if (xRealIp != null && !xRealIp.isBlank()) {
-            return xRealIp.trim();
-        }
-        return request.getRemoteAddr();
+        // Tomcat's trusted-proxy RemoteIpValve resolves the effective client
+        // address before filters run. Do not trust raw forwarding headers
+        // here because a directly exposed backend would allow spoofing.
+        String remoteAddress = request.getRemoteAddr();
+        return remoteAddress != null && !remoteAddress.isBlank()
+                ? remoteAddress
+                : "unknown";
     }
 
     private static class RateLimitRule {

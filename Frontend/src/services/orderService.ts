@@ -10,6 +10,7 @@ export interface CreateOrderRequest {
   phone: string;
   address: string;
   note?: string;
+  voucherCode?: string;
   paymentMethod: string;
   items: OrderItemRequest[];
 }
@@ -31,23 +32,35 @@ export interface OrderResponse {
   phone: string;
   address: string;
   note?: string;
+  voucherCode?: string;
+  discountAmount: number;
   subtotal: number;
   shippingFee: number;
   total: number;
   createdAt: string;
   items: OrderItemResponse[];
+  /** Signed token for guest order/payment access; omitted for authenticated owners. */
+  accessToken?: string;
 }
 
 interface PagedOrderResponse {
   content?: OrderResponse[];
 }
 
-export async function createOrder(req: CreateOrderRequest): Promise<OrderResponse> {
-  return apiClient.post<OrderResponse>('/api/orders', req);
+export async function createOrder(req: CreateOrderRequest, idempotencyKey: string): Promise<OrderResponse> {
+  return apiClient.post<OrderResponse>('/api/orders', req, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
 }
 
-export async function fetchOrderById(id: number): Promise<OrderResponse> {
-  return apiClient.get<OrderResponse>(`/api/orders/${id}`);
+export async function fetchOrderById(id: number, accessToken?: string): Promise<OrderResponse> {
+  return apiClient.get<OrderResponse>(
+    `/api/orders/${id}`,
+    undefined,
+    accessToken
+      ? { headers: { 'X-Order-Access-Token': accessToken } }
+      : undefined,
+  );
 }
 
 export async function fetchOrders(): Promise<OrderResponse[]> {
