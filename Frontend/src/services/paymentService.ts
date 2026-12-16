@@ -1,4 +1,4 @@
-import { ENV } from '../config/env';
+import { apiClient, ApiError } from './apiClient';
 
 export interface VNPayPaymentResponse {
   status: string;
@@ -16,48 +16,30 @@ export interface VNPayCallbackResponse {
   responseCode?: string;
 }
 
-const API_BASE = ENV.API_URL;
-
-/**
- * Khởi tạo link thanh toán VNPay cho đơn hàng
- */
-export async function createVNPayPayment(orderId: number, bankCode?: string): Promise<VNPayPaymentResponse> {
-  const res = await fetch(`${API_BASE}/api/payment/vnpay/create-payment`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({ orderId, bankCode }),
-  });
-
-  if (!res.ok) {
-    let errMsg = `Không thể tạo phiên thanh toán VNPay (${res.status})`;
-    try {
-      const err = await res.json();
-      if (err.message) errMsg = err.message;
-    } catch {}
-    throw new Error(errMsg);
+/** Initialize a stable, idempotent VNPay payment attempt. */
+export async function createVNPayPayment(
+  orderId: number,
+  accessToken?: string,
+  bankCode?: string,
+  idempotencyKey = `vnpay-${crypto.randomUUID()}`,
+): Promise<VNPayPaymentResponse> {
+  try {
+    return await apiClient.post<VNPayPaymentResponse>(
+      '/api/payment/vnpay/create-payment',
+      { orderId, bankCode, accessToken },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : 'Không thể tạo phiên thanh toán VNPay';
+    throw new Error(message);
   }
-
-  return res.json();
 }
 
-/**
- * Gửi các tham số từ VNPay callback về backend xác thực chữ ký và cập nhật trạng thái đơn
- */
+/** Verify a browser callback. The server remains authoritative for the order state. */
 export async function verifyVNPayCallback(params: URLSearchParams): Promise<VNPayCallbackResponse> {
-  const queryString = params.toString();
-  const res = await fetch(`${API_BASE}/api/payment/vnpay/callback?${queryString}`, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/json',
-    },
+  const query: Record<string, string> = {};
+  params.forEach((value, key) => {
+    query[key] = value;
   });
-
-  if (!res.ok) {
-    throw new Error(`Xác thực giao dịch VNPay thất bại (${res.status})`);
-  }
-
-  return res.json();
+  return apiClient.get<VNPayCallbackResponse>('/api/payment/vnpay/callback', query);
 }

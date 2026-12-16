@@ -9,8 +9,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 public interface VNPayService {
-    VNPayPaymentResponse createPaymentUrl(VNPayPaymentRequest req, HttpServletRequest request);
+    VNPayPaymentResponse createPaymentUrl(
+            VNPayPaymentRequest req,
+            HttpServletRequest request,
+            Long customerId,
+            String idempotencyKey
+    );
     VNPayCallbackResponse processCallback(Map<String, String> params);
     VNPayIpnResponse processIpn(Map<String, String> params);
 }
-

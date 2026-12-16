@@ -1,6 +1,7 @@
 package com.techzone.computer.modules.product;
 
 import com.techzone.computer.modules.product.entity.Product;
+import com.techzone.computer.modules.product.event.CatalogProductEventPublisher;
 import com.techzone.computer.modules.product.repository.ProductRepository;
 import com.techzone.computer.modules.product.service.ProductImageService;
 import com.techzone.computer.modules.product.service.ProductServiceImpl;
@@ -24,11 +25,18 @@ class ProductServiceTest {
     @Mock
     private ProductImageService productImageService;
 
+    @Mock
+    private CatalogProductEventPublisher catalogProductEventPublisher;
+
     private ProductServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ProductServiceImpl(productRepository, productImageService);
+        service = new ProductServiceImpl(
+                productRepository,
+                productImageService,
+                catalogProductEventPublisher
+        );
     }
 
     @Test
@@ -59,10 +67,86 @@ class ProductServiceTest {
     }
 
     @Test
+    void deductStockRejectsDeactivatedProduct() {
+        Product product = product(10, 4);
+        product.setActive(false);
+        when(productRepository.findByIdWithLock(1L)).thenReturn(Optional.of(product));
+
+        IllegalStateException error = assertThrows(
+                IllegalStateException.class,
+                () -> service.deductStock(1L, 1)
+        );
+
+        assertTrue(error.getMessage().contains("không còn khả dụng"));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void deductStockRejectsNonPositiveQuantity() {
+        Product product = product(10, 4);
+        when(productRepository.findByIdWithLock(1L)).thenReturn(Optional.of(product));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.deductStock(1L, 0)
+        );
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void deductStockRejectsSoldCounterOverflow() {
+        Product product = product(Integer.MAX_VALUE, 1);
+        when(productRepository.findByIdWithLock(1L)).thenReturn(Optional.of(product));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.deductStock(1L, Integer.MAX_VALUE)
+        );
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void restoreStockRejectsCounterOverflow() {
+        Product product = product(Integer.MAX_VALUE, 0);
+        when(productRepository.findByIdWithLock(1L)).thenReturn(Optional.of(product));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.restoreStock(1L, 1)
+        );
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteDeactivatesProductAndPreservesFinancialReferences() {
+        Product product = product(10, 4);
+        when(productRepository.findByIdWithLock(1L)).thenReturn(Optional.of(product));
+        when(productRepository.save(product)).thenReturn(product);
+
+        service.delete(1L);
+
+        assertFalse(product.getActive());
+        verify(productRepository).save(product);
+        verify(productRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
     void getRejectsUnknownProduct() {
         when(productRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertThrows( java.util.NoSuchElementException.class, () -> service.get(999L));
+    }
+
+    @Test
+    void getRejectsDeactivatedProduct() {
+        Product product = product(10, 4);
+        product.setActive(false);
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+
+        assertThrows(
+                java.util.NoSuchElementException.class,
+                () -> service.get(1L)
+        );
     }
 
     private Product product(int stock, int sold) {

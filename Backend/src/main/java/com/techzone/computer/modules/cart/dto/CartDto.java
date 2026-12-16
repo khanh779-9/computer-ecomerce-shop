@@ -14,8 +14,6 @@ import java.util.List;
 @AllArgsConstructor
 public class CartDto {
     private Long id;
-    private Long userId;
-    private String sessionId;
     @Builder.Default
     private List<CartItemDto> items = new ArrayList<>();
     private Integer totalItems;

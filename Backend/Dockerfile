@@ -9,6 +9,8 @@ RUN mvn clean package -DskipTests
 # Stage 2: Runtime
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=builder /app/target/*.jar app.jar
-EXPOSE 10000
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=builder --chown=app:app /app/target/*.jar app.jar
+USER app
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

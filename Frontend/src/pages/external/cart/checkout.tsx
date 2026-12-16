@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useCart } from '../../../stores/cartStore';
 import { useAuth } from '../../../stores/authStore';
@@ -58,6 +58,9 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [orderResult, setOrderResult] = useState<OrderResponse | null>(null);
+  // Reuse the same key while retrying a checkout attempt so the server never
+  // creates a duplicate order after a timeout or ambiguous network failure.
+  const checkoutAttempt = useRef<{ key: string; fingerprint: string } | null>(null);
 
   // VNPay callback verification state
   const [vnpayCallback, setVnpayCallback] = useState<VNPayCallbackResponse | null>(null);
@@ -119,6 +122,20 @@ export function CheckoutPage() {
     const fullAddress = `${f.street.trim()}, ${city}`;
     const paymentLabel = f.pay === 'cod' ? 'COD' : 'Cổng thanh toán VNPay';
 
+    const fingerprint = JSON.stringify({
+      name: f.name.trim(),
+      phone: f.phone.trim(),
+      street: f.street.trim(),
+      city,
+      note: f.note.trim(),
+      pay: f.pay,
+      items: items.map((item) => [item.id, item.qty]),
+    });
+    if (!checkoutAttempt.current || checkoutAttempt.current.fingerprint !== fingerprint) {
+      checkoutAttempt.current = { key: crypto.randomUUID(), fingerprint };
+    }
+    const idempotencyKey = checkoutAttempt.current.key;
+
     try {
       const order = await createOrder({
         recipientName: f.name.trim(),
@@ -127,12 +144,17 @@ export function CheckoutPage() {
         note: f.note.trim(),
         paymentMethod: paymentLabel,
         items: items.map((i) => ({ productId: i.id, quantity: i.qty })),
-      });
+      }, idempotencyKey);
 
       // Nếu chọn VNPay -> Khởi tạo link thanh toán và chuyển hướng ngay lập tức
       if (f.pay === 'vnpay') {
         try {
-          const vnpayRes = await createVNPayPayment(order.id);
+          const vnpayRes = await createVNPayPayment(
+            order.id,
+            order.accessToken,
+            undefined,
+            `payment-${idempotencyKey}`,
+          );
           if (vnpayRes.paymentUrl) {
             clear();
             toast.info('Đang chuyển hướng sang Cổng thanh toán VNPay...');
@@ -147,6 +169,7 @@ export function CheckoutPage() {
       }
 
       clear();
+      checkoutAttempt.current = null;
       setOrderResult(order);
       toast.success('Đặt hàng thành công!');
     } catch (err: any) {

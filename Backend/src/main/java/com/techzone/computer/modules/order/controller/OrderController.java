@@ -1,15 +1,20 @@
 package com.techzone.computer.modules.order.controller;
 
+import com.techzone.computer.common.security.OrderAccessTokenService;
+import com.techzone.computer.modules.cart.controller.CartCookieFactory;
 import com.techzone.computer.modules.order.dto.CreateOrderRequest;
 import com.techzone.computer.modules.order.dto.OrderResponse;
 import com.techzone.computer.modules.order.dto.UpdateOrderStatusRequest;
 import com.techzone.computer.modules.order.service.OrderService;
 import jakarta.validation.Valid;
+import java.util.NoSuchElementException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -20,16 +25,49 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderAccessTokenService accessTokenService;
+    private final CartCookieFactory cartCookieFactory;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(
+            OrderService orderService,
+            OrderAccessTokenService accessTokenService,
+            CartCookieFactory cartCookieFactory) {
         this.orderService = orderService;
+        this.accessTokenService = accessTokenService;
+        this.cartCookieFactory = cartCookieFactory;
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponse createOrder(@Valid @RequestBody CreateOrderRequest req,
-                                     @AuthenticationPrincipal Jwt jwt) {
-        return orderService.createOrder(req, userIdFrom(jwt));
+    public ResponseEntity<OrderResponse> createOrder(
+            @Valid @RequestBody CreateOrderRequest req,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @CookieValue(
+                    name = CartCookieFactory.COOKIE_NAME,
+                    required = false) String guestCookie,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long customerId = userIdFrom(jwt);
+        String validGuestCookie = cartCookieFactory.sanitize(guestCookie);
+        boolean issueGuestCookie = customerId == null && validGuestCookie == null;
+        String guestSessionId = issueGuestCookie
+                ? cartCookieFactory.newGuestId()
+                : validGuestCookie;
+
+        OrderResponse order = orderService.createOrder(
+                req,
+                customerId,
+                idempotencyKey,
+                guestSessionId);
+        if (customerId == null) {
+            order = order.withAccessToken(
+                    accessTokenService.issueForOrder(order.id(), order.createdAt()));
+        }
+
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(HttpStatus.CREATED);
+        if (issueGuestCookie) {
+            response.header(HttpHeaders.SET_COOKIE,
+                    cartCookieFactory.issue(guestSessionId).toString());
+        }
+        return response.body(order);
     }
 
     @GetMapping
@@ -47,10 +85,30 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public OrderResponse getOrderById(@PathVariable Long id,
-                                      @AuthenticationPrincipal Jwt jwt,
-                                      @RequestParam(required = false) String phone) {
-        return orderService.getOrderById(id, userIdFrom(jwt), isAdmin(jwt), phone);
+    public OrderResponse getOrderById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader(value = "X-Order-Access-Token", required = false) String accessTokenHeader,
+            @RequestParam(required = false) String accessTokenQuery
+    ) {
+        Long customerId = userIdFrom(jwt);
+        if (isAdmin(jwt)) {
+            return orderService.getOrderById(id);
+        }
+        if (customerId != null) {
+            return orderService.getOrderById(id, customerId, false, null);
+        }
+
+        // Prefer the header so bearer-like guest tokens do not leak through
+        // request URLs and edge/access logs. Keep the query parameter only as
+        // a compatibility fallback for existing clients.
+        String accessToken = accessTokenHeader != null && !accessTokenHeader.isBlank()
+                ? accessTokenHeader
+                : accessTokenQuery;
+        if (accessTokenService.verify(accessToken, id)) {
+            return orderService.getOrderById(id);
+        }
+        throw new NoSuchElementException("Không tìm thấy đơn hàng ID: " + id);
     }
 
     @PatchMapping("/{id}/status")

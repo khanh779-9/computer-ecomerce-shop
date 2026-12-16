@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "order_items")
 @Getter
@@ -31,4 +33,13 @@ public class OrderItem {
 
     @Column(nullable = false)
     private Integer quantity;
+
+    @Column(name = "stock_compensation_status", length = 30)
+    private String stockCompensationStatus;
+
+    @Column(name = "stock_compensation_error", columnDefinition = "TEXT")
+    private String stockCompensationError;
+
+    @Column(name = "stock_restored_at")
+    private Instant stockRestoredAt;
 }

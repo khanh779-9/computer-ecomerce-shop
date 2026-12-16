@@ -1,9 +1,6 @@
 package com.techzone.computer.config;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.Cache;
@@ -16,8 +13,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
+import tools.jackson.databind.DefaultTyping;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.impl.DefaultTypeResolverBuilder;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -31,15 +32,7 @@ public class RedisConfig implements CachingConfigurer {
 
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
-        objectMapper.activateDefaultTyping(
-                LaissezFaireSubTypeValidator.instance,
-                ObjectMapper.DefaultTyping.NON_FINAL,
-                JsonTypeInfo.As.PROPERTY
-        );
-
-        GenericJackson2JsonRedisSerializer serializer = new GenericJackson2JsonRedisSerializer(objectMapper);
+        GenericJacksonJsonRedisSerializer serializer = cacheValueSerializer();
 
         RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(10))
@@ -62,6 +55,41 @@ public class RedisConfig implements CachingConfigurer {
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaultConfig)
                 .withInitialCacheConfigurations(configs)
+                .build();
+    }
+
+    GenericJacksonJsonRedisSerializer cacheValueSerializer() {
+        BasicPolymorphicTypeValidator typeValidator = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("com.techzone.computer.")
+                .allowIfSubType("java.util.ArrayList")
+                .allowIfSubType("java.util.LinkedList")
+                .allowIfSubType("java.util.ImmutableCollections$")
+                .allowIfSubType("java.util.Collections$")
+                .allowIfSubType("java.util.HashSet")
+                .allowIfSubType("java.util.LinkedHashSet")
+                .allowIfSubType("java.util.HashMap")
+                .allowIfSubType("java.util.LinkedHashMap")
+                .allowIfSubType("java.time.")
+                .build();
+        DefaultTypeResolverBuilder resolver = new DefaultTypeResolverBuilder(
+                typeValidator,
+                DefaultTyping.NON_FINAL_AND_RECORDS,
+                JsonTypeInfo.As.PROPERTY
+        ) {
+            @Override
+            public boolean useForType(JavaType type) {
+                // Include final collection/map implementations (for example
+                // List.of(...)) so a root cache value always carries enough
+                // type information to be reconstructed safely.
+                return type.isCollectionLikeType()
+                        || type.isMapLikeType()
+                        || type.isArrayType()
+                        || super.useForType(type);
+            }
+        };
+        return GenericJacksonJsonRedisSerializer.builder()
+                .enableDefaultTyping(typeValidator)
+                .customize(builder -> builder.setDefaultTyping(resolver))
                 .build();
     }
 

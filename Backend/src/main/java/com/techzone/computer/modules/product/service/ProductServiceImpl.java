@@ -3,6 +3,7 @@ package com.techzone.computer.modules.product.service;
 import com.techzone.computer.modules.product.dto.ProductResponse;
 import com.techzone.computer.modules.product.dto.ProductUpsertRequest;
 import com.techzone.computer.modules.product.entity.Product;
+import com.techzone.computer.modules.product.event.CatalogProductEventPublisher;
 import com.techzone.computer.modules.product.repository.ProductRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository repo;
     private final ProductImageService productImageService;
+    private final CatalogProductEventPublisher catalogProductEventPublisher;
 
     @Autowired(required = false)
     private StringRedisTemplate redisTemplate;
@@ -72,6 +74,7 @@ public class ProductServiceImpl implements ProductService {
     public List<ProductResponse> find(String q, String category) {
         Specification<Product> s = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isTrue(root.get("active")));
             if (q != null && !q.isBlank()) {
                 predicates.add(cb.like(cb.lower(root.get("name")), "%" + q.toLowerCase().trim() + "%"));
             }
@@ -90,9 +93,12 @@ public class ProductServiceImpl implements ProductService {
     @Cacheable(value = "product", key = "#id")
     @Transactional(readOnly = true)
     public ProductResponse get(Long id) {
-        return repo.findById(id)
-                .map(this::map)
+        Product product = repo.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy sản phẩm ID: " + id));
+        if (!Boolean.TRUE.equals(product.getActive())) {
+            throw new NoSuchElementException("Không tìm thấy sản phẩm ID: " + id);
+        }
+        return map(product);
     }
 
     @Override
@@ -113,9 +119,9 @@ public class ProductServiceImpl implements ProductService {
                 .price(req.price())
                 .oldPrice(req.oldPrice() != null ? req.oldPrice() : req.price())
                 .rating(req.rating() != null ? req.rating() : 5.0)
-                .reviewCount(req.reviewCount() != null ? req.reviewCount() : 0)
-                .sold(req.sold() != null ? req.sold() : 0)
-                .stock(req.stock() != null ? req.stock() : 10)
+                .reviewCount(nonNegative(req.reviewCount(), "reviewCount"))
+                .sold(nonNegative(req.sold(), "sold"))
+                .stock(req.stock() != null ? nonNegative(req.stock(), "stock") : 10)
                 .art(art)
                 .tint(req.tint() != null ? req.tint() : "#c7d2fe")
                 .imageUrl(img)
@@ -129,8 +135,10 @@ public class ProductServiceImpl implements ProductService {
                 .publishedAt(req.publishedAt())
                 .build();
 
+        p.advanceCatalogVersion();
         Product saved = repo.save(p);
         productImageService.syncPrimaryImage(saved, saved.getImageUrl());
+        catalogProductEventPublisher.publish(saved, "UPSERT");
         return map(saved);
     }
 
@@ -138,7 +146,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     @CacheEvict(value = {"products", "product", "product_categories", "product_bestsellers", "product_latest"}, allEntries = true)
     public ProductResponse update(Long id, ProductUpsertRequest req) {
-        Product p = repo.findById(id)
+        Product p = repo.findByIdWithLock(id)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy sản phẩm ID: " + id));
 
         if (req.sku() != null && !req.sku().isBlank()) p.setSku(req.sku());
@@ -148,9 +156,9 @@ public class ProductServiceImpl implements ProductService {
         p.setPrice(req.price());
         if (req.oldPrice() != null) p.setOldPrice(req.oldPrice());
         if (req.rating() != null) p.setRating(req.rating());
-        if (req.reviewCount() != null) p.setReviewCount(req.reviewCount());
-        if (req.sold() != null) p.setSold(req.sold());
-        if (req.stock() != null) p.setStock(req.stock());
+        if (req.reviewCount() != null) p.setReviewCount(nonNegative(req.reviewCount(), "reviewCount"));
+        if (req.sold() != null) p.setSold(nonNegative(req.sold(), "sold"));
+        if (req.stock() != null) p.setStock(nonNegative(req.stock(), "stock"));
         if (req.art() != null) p.setArt(req.art());
         if (req.tint() != null) p.setTint(req.tint());
         if (req.imageUrl() != null) p.setImageUrl(req.imageUrl());
@@ -162,8 +170,10 @@ public class ProductServiceImpl implements ProductService {
         if (req.warrantyMonths() != null) p.setWarrantyMonths(req.warrantyMonths());
         if (req.active() != null) p.setActive(req.active());
         if (req.publishedAt() != null) p.setPublishedAt(req.publishedAt());
+        p.advanceCatalogVersion();
         Product saved = repo.save(p);
         productImageService.syncPrimaryImage(saved, saved.getImageUrl());
+        catalogProductEventPublisher.publish(saved, "UPSERT");
         return map(saved);
     }
 
@@ -171,29 +181,79 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     @CacheEvict(value = {"products", "product", "product_categories", "product_bestsellers", "product_latest"}, allEntries = true)
     public void delete(Long id) {
-        if (!repo.existsById(id)) {
-            throw new NoSuchElementException("Không tìm thấy sản phẩm ID: " + id);
-        }
-        repo.deleteById(id);
+        Product product = repo.findByIdWithLock(id)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Không tìm thấy sản phẩm ID: " + id));
+        // Preserve the product row because order items and financial audit
+        // records reference it. Deactivation is the safe catalog deletion.
+        product.setActive(false);
+        product.advanceCatalogVersion();
+        Product saved = repo.save(product);
+        catalogProductEventPublisher.publish(saved, "DEACTIVATE");
     }
 
     @Override
     @Transactional
-    @CacheEvict(value = "product", key = "#id")
+    @CacheEvict(value = {"products", "product", "product_categories", "product_bestsellers", "product_latest"}, allEntries = true)
     public ProductResponse deductStock(Long id, Integer quantity) {
         Product product = repo.findByIdWithLock(id)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy sản phẩm có ID: " + id));
+        if (!Boolean.TRUE.equals(product.getActive())) {
+            throw new IllegalStateException("Sản phẩm không còn khả dụng để đặt hàng");
+        }
 
         int currentStock = product.getStock() != null ? product.getStock() : 0;
         int qtyToDeduct = quantity != null ? quantity : 0;
+        if (qtyToDeduct <= 0) {
+            throw new IllegalArgumentException("Số lượng tồn kho phải lớn hơn 0");
+        }
 
         if (currentStock < qtyToDeduct) {
             throw new IllegalStateException("Sản phẩm '" + product.getName() + "' không đủ số lượng tồn kho (còn " + currentStock + ")");
         }
 
         product.setStock(currentStock - qtyToDeduct);
-        product.setSold((product.getSold() != null ? product.getSold() : 0) + qtyToDeduct);
-        return map(repo.save(product));
+        try {
+            product.setSold(Math.addExact(
+                    product.getSold() != null ? product.getSold() : 0,
+                    qtyToDeduct));
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Số lượng đã bán vượt quá giới hạn cho phép");
+        }
+        product.advanceCatalogVersion();
+        Product saved = repo.save(product);
+        catalogProductEventPublisher.publish(saved, "STOCK_CHANGED");
+        return map(saved);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = {"products", "product", "product_categories", "product_bestsellers", "product_latest"}, allEntries = true)
+    public ProductResponse restoreStock(Long id, Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException("Số lượng hoàn tồn kho phải lớn hơn 0");
+        }
+        Product product = repo.findByIdWithLock(id)
+                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy sản phẩm có ID: " + id));
+        int currentStock = product.getStock() != null ? product.getStock() : 0;
+        int currentSold = product.getSold() != null ? product.getSold() : 0;
+        try {
+            product.setStock(Math.addExact(currentStock, quantity));
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Tổng tồn kho vượt quá giới hạn cho phép");
+        }
+        product.setSold(Math.max(0, currentSold - quantity));
+        product.advanceCatalogVersion();
+        Product saved = repo.save(product);
+        catalogProductEventPublisher.publish(saved, "STOCK_CHANGED");
+        return map(saved);
+    }
+
+    private int nonNegative(Integer value, String field) {
+        if (value != null && value < 0) {
+            throw new IllegalArgumentException(field + " không được âm");
+        }
+        return value != null ? value : 0;
     }
 
     @Override

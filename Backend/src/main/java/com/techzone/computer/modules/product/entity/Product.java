@@ -2,6 +2,7 @@ package com.techzone.computer.modules.product.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnTransformer;
 
 import java.time.Instant;
 
@@ -71,6 +72,7 @@ public class Product {
     private String description;
 
     @Column(columnDefinition = "jsonb")
+    @ColumnTransformer(write = "CAST(? AS jsonb)")
     private String specifications;
 
     @Column(name = "warranty_months")
@@ -79,6 +81,14 @@ public class Product {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
+
+    /**
+     * Monotonic version used to order Catalog projections. It is incremented
+     * under the product lock for every catalog-visible mutation.
+     */
+    @Builder.Default
+    @Column(name = "catalog_version", nullable = false)
+    private Long catalogVersion = 0L;
 
     @Column(name = "published_at")
     private Instant publishedAt;
@@ -91,8 +101,13 @@ public class Product {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
-    @PreUpdate
-    public void preUpdate() {
+    /**
+     * Marks a catalog-visible mutation and advances its ordering version.
+     * Callers must hold the product write lock before invoking this method.
+     */
+    public void advanceCatalogVersion() {
+        long current = catalogVersion == null ? 0L : catalogVersion;
+        this.catalogVersion = Math.addExact(current, 1L);
         this.updatedAt = Instant.now();
     }
 

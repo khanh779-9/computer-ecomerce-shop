@@ -3,6 +3,7 @@ package com.techzone.computer.modules.review.service;
 import com.techzone.computer.modules.order.entity.Order;
 import com.techzone.computer.modules.order.repository.OrderRepository;
 import com.techzone.computer.modules.product.entity.Product;
+import com.techzone.computer.modules.product.event.CatalogProductEventPublisher;
 import com.techzone.computer.modules.product.repository.ProductRepository;
 import com.techzone.computer.modules.review.dto.ReviewCreateRequest;
 import com.techzone.computer.modules.review.dto.ReviewResponse;
@@ -31,6 +32,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ProductRepository productRepo;
     private final CustomerRepository customerRepo;
     private final OrderRepository orderRepo;
+    private final CatalogProductEventPublisher catalogProductEventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -77,7 +79,7 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional
     public ReviewResponse createReview(ReviewCreateRequest req, Long optionalUserId) {
-        Product product = productRepo.findById(req.productId())
+        Product product = productRepo.findByIdWithLock(req.productId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm #" + req.productId()));
 
         String authorName = req.userName() != null && !req.userName().isBlank() ? req.userName().trim() : "Khách hàng TechZone";
@@ -134,7 +136,9 @@ public class ReviewServiceImpl implements ReviewService {
 
         product.setReviewCount((int) totalReviews);
         product.setRating(roundedAvg);
-        productRepo.save(product);
+        product.advanceCatalogVersion();
+        Product savedProduct = productRepo.save(product);
+        catalogProductEventPublisher.publish(savedProduct, "REVIEW_CHANGED");
 
         return toResponse(saved);
     }

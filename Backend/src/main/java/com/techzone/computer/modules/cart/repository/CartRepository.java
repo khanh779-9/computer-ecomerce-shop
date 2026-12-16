@@ -10,11 +10,11 @@ import java.util.Optional;
 
 @Repository
 public interface CartRepository extends JpaRepository<Cart, Long> {
-    
-    @Query("SELECT c FROM Cart c LEFT JOIN FETCH c.items i LEFT JOIN FETCH i.product WHERE c.customer.id = :customerId")
+
+    @Query("SELECT DISTINCT c FROM Cart c LEFT JOIN FETCH c.items i WHERE c.customerId = :customerId")
     Optional<Cart> findByCustomerIdWithItems(@Param("customerId") Long customerId);
 
-    @Query("SELECT c FROM Cart c LEFT JOIN FETCH c.items i LEFT JOIN FETCH i.product WHERE c.sessionId = :sessionId")
+    @Query("SELECT DISTINCT c FROM Cart c LEFT JOIN FETCH c.items i WHERE c.sessionId = :sessionId")
     Optional<Cart> findBySessionIdWithItems(@Param("sessionId") String sessionId);
 
     Optional<Cart> findByCustomerId(Long customerId);

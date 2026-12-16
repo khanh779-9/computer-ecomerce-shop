@@ -3,6 +3,7 @@ package com.techzone.computer.modules.product.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 public record ProductUpsertRequest(
     String sku,
@@ -12,9 +13,9 @@ public record ProductUpsertRequest(
     @NotNull @Positive Long price,
     Long oldPrice,
     Double rating,
-    Integer reviewCount,
-    Integer sold,
-    Integer stock,
+    @PositiveOrZero Integer reviewCount,
+    @PositiveOrZero Integer sold,
+    @PositiveOrZero Integer stock,
     String art,
     String tint,
     String imageUrl,

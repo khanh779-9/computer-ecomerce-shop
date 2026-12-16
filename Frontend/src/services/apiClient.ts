@@ -122,6 +122,8 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
   const config: RequestInit = {
     ...customConfig,
+    // Required for the anonymous cart's HttpOnly cookie and future server-side sessions.
+    credentials: customConfig.credentials ?? 'include',
     headers: {
       ...defaultHeaders,
       ...headers,

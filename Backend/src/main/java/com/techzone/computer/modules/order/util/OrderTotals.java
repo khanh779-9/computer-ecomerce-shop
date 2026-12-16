@@ -12,8 +12,14 @@ public final class OrderTotals {
     }
 
     public static long calculate(long subtotal, long discountAmount, boolean freeShip) {
-        long payable = Math.max(0L, subtotal - Math.min(discountAmount, subtotal));
-        long ship = freeShip ? 0L : shippingFee(subtotal);
-        return payable + ship;
+        long safeSubtotal = Math.max(0L, subtotal);
+        long safeDiscount = Math.max(0L, discountAmount);
+        long payable = safeSubtotal - Math.min(safeDiscount, safeSubtotal);
+        long ship = freeShip ? 0L : shippingFee(safeSubtotal);
+        try {
+            return Math.addExact(payable, ship);
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Tổng tiền đơn hàng vượt quá giới hạn cho phép");
+        }
     }
 }
