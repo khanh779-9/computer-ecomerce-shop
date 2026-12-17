@@ -96,7 +96,21 @@ Cấu hình mẫu cho frontend:
 Copy-Item Frontend/.env.example Frontend/.env
 ```
 
-Mỗi service đọc cấu hình qua biến môi trường (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_ISSUER`, `INTERNAL_API_KEY`, ...). `JWT_SECRET` là bắt buộc, không có default trong code; profile `prod` fail-fast nếu cấu hình bảo mật chưa an toàn.
+Mỗi service đọc cấu hình qua biến môi trường. Vì có 2 database nên dùng 2 biến URL riêng: `DB1_URL` cho Identity/Catalog/Commerce và `DB2_URL` cho Order/Payment/Engagement (`DB_URL` vẫn được hỗ trợ làm fallback). Ngoài ra cần `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_ISSUER`, `INTERNAL_API_KEY`, ...; `JWT_SECRET` là bắt buộc, không có default trong code; profile `prod` fail-fast nếu cấu hình bảo mật chưa an toàn.
+
+Mẫu cấu hình có sẵn ở `.env.example` (thư mục gốc, cho Docker Compose) và `services/<service>/.env.example` (riêng từng service, ghi đè giá trị chung):
+
+```powershell
+# Compose: dùng .env chung ở thư mục gốc
+Copy-Item .env.example .env
+
+# Chạy 1 service local (ưu tiên .env riêng của service, sau đó mới tới .env chung)
+Copy-Item services/catalog-service/.env.example services/catalog-service/.env
+cd services/catalog-service
+./mvnw spring-boot:run
+```
+
+Các file `.env` thật đã bị `.gitignore` loại trừ; chỉ `.env.example` được commit.
 
 Flyway của từng service là nguồn chuẩn duy nhất cho schema.
 
