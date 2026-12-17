@@ -68,7 +68,7 @@ services:
     expose:
       - "8081"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/techzone_db1
+      DB1_URL: jdbc:postgresql://postgres:5432/techzone_db1
       DB_USERNAME: catalog_svc
       DB_PASSWORD: catalog_local_password
       SERVER_PORT: 8081
@@ -111,7 +111,7 @@ services:
     expose:
       - "8082"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/techzone_db1
+      DB1_URL: jdbc:postgresql://postgres:5432/techzone_db1
       DB_USERNAME: identity_svc
       DB_PASSWORD: identity_local_password
       SERVER_PORT: 8082
@@ -138,7 +138,7 @@ services:
     expose:
       - "8083"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/techzone_db1
+      DB1_URL: jdbc:postgresql://postgres:5432/techzone_db1
       DB_USERNAME: commerce_svc
       DB_PASSWORD: commerce_local_password
       SERVER_PORT: 8083
@@ -173,7 +173,7 @@ services:
     expose:
       - "8084"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/techzone_db2
+      DB2_URL: jdbc:postgresql://postgres:5432/techzone_db2
       DB_USERNAME: orders_svc
       DB_PASSWORD: orders_local_password
       SERVER_PORT: 8084
@@ -212,7 +212,7 @@ services:
     expose:
       - "8085"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/techzone_db2
+      DB2_URL: jdbc:postgresql://postgres:5432/techzone_db2
       DB_USERNAME: payment_svc
       DB_PASSWORD: payment_local_password
       SERVER_PORT: 8085
@@ -245,7 +245,7 @@ services:
     expose:
       - "8086"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/techzone_db2
+      DB2_URL: jdbc:postgresql://postgres:5432/techzone_db2
       DB_USERNAME: engagement_svc
       DB_PASSWORD: engagement_local_password
       SERVER_PORT: 8086

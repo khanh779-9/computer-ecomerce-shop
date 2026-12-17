@@ -3,6 +3,6 @@ spring:
     activate:
       on-profile: prod
   datasource:
-    url: ${DB_URL}
+    url: ${DB2_URL:${DB_URL}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
