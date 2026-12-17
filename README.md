@@ -1,6 +1,6 @@
 # TechZone Computer E-Commerce
 
-> Nền tảng thương mại điện tử dành cho máy tính, linh kiện và thiết bị ngoại vi. Hệ thống đã được tách thành **6 microservices độc lập** phía sau **Spring Cloud Gateway**, kèm **Prometheus + Grafana** để giám sát; mã nguồn monolith `Backend/` được giữ lại làm tham chiếu/rollback nhưng không còn chạy trong Compose.
+> Nền tảng thương mại điện tử dành cho máy tính, linh kiện và thiết bị ngoại vi. Hệ thống đã được tách hoàn toàn thành **6 microservices độc lập** phía sau **Spring Cloud Gateway**, kèm **Prometheus + Grafana** để giám sát; monolith cũ đã được xoá khỏi repository.
 
 ## 1. Trạng thái hiện tại
 
@@ -30,9 +30,8 @@
 - **Order Service** (`services/order-service`, DB2 schema `orders`, :8084): checkout idempotent, state machine, guest cookie/access token, inventory snapshot + consumer `catalog.product.changed` (opt-in), internal API purchase verification/payment capture, gọi Commerce/Catalog qua HTTP, outbox `payment.expired`, scheduler hết hạn opt-in; phục vụ legacy `/api/orders/**` và versioned `/api/orders/v1/**`.
 - **Payment Service** (`services/payment-service`, DB2 schema `payment`, :8085): ledger/webhook/refund/outbox + VNPay `/api/payment/vnpay/{create-payment,callback,ipn}` và versioned `/api/payment/v1/**` (gọi Order qua `ORDER_SERVICE_BASE_URL` + `X-Internal-Token`), read/ops ADMIN.
 - **Engagement Service** (`services/engagement-service`, DB2 schema `engagement`, :8086): warranty/RMA, reviews, wishlist, notifications; phục vụ legacy `/api/warranty/**`, `/api/notifications/**`, `/api/products/{id}/reviews/**`, `/api/reviews/**`, `/api/wishlist/**` và versioned `/api/engagement/v1/**`; consumer `catalog.product.changed` (opt-in), customer snapshot cache on-demand, ArchUnit.
-- **Cutover hoàn tất ở tầng edge**: mọi traffic frontend (legacy lẫn versioned) đi qua Spring Cloud Gateway (`gateway-service`) tới service sở hữu; Gateway chặn toàn bộ `/api/*/v1/internal/**` (404). Monolith `Backend/` chỉ còn là mã nguồn tham chiếu/rollback, đã bỏ khỏi `docker-compose.yml`.
+- **Cutover hoàn tất**: mọi traffic frontend (legacy lẫn versioned) đi qua Spring Cloud Gateway (`gateway-service`) tới service sở hữu; Gateway chặn toàn bộ `/api/*/v1/internal/**` (404). Monolith cũ đã được xoá hoàn toàn sau khi đối chiếu đủ endpoint và chức năng.
 - Guest order access token được gửi qua header `X-Order-Access-Token`; query parameter chỉ còn fallback tương thích và Gateway không ghi query string/referrer vào access log.
-- Redis cache dùng type allowlist, không deserialize được type ID ngoài application/collection/time đã duyệt.
 - JWT bắt buộc có `JWT_SECRET` riêng (không có default trong code), kiểm tra issuer và fail-fast khi dùng secret mẫu.
 
 ### Kiến trúc hiện tại
@@ -58,7 +57,7 @@ Spring Cloud Gateway (services/gateway-service, :8088)
                                  └── Prometheus (:9090) ◄── scrape /actuator/prometheus
                                        └── Grafana (:3000) dashboard + alert
 
-Frontend không còn gọi monolith: **toàn bộ legacy path `/api/**` và versioned path `/api/<svc>/v1/**` được Gateway route tới service sở hữu**. Mỗi service có role PostgreSQL riêng và chỉ được cấp quyền trên schema của mình; hai database được khởi tạo bởi `Database/DB1/init.sql` và `Database/DB2/init.sql`. Gateway chặn toàn bộ `/api/{catalog,identity,commerce,orders,payment,engagement}/v1/internal/**` ra edge.
+Frontend gọi API qua Gateway: **toàn bộ legacy path `/api/**` và versioned path `/api/<svc>/v1/**` được Gateway route tới service sở hữu**. Mỗi service có role PostgreSQL riêng và chỉ được cấp quyền trên schema của mình; hai database được khởi tạo bởi `Database/DB1/init.sql` và `Database/DB2/init.sql`. Gateway chặn toàn bộ `/api/{catalog,identity,commerce,orders,payment,engagement}/v1/internal/**` ra edge.
 
 Chi tiết lộ trình và chiến lược rollback: [MICROSERVICES_ARCHITECTURE.md](./MICROSERVICES_ARCHITECTURE.md).
 
@@ -67,7 +66,7 @@ Chi tiết lộ trình và chiến lược rollback: [MICROSERVICES_ARCHITECTURE
 | Công cụ | Phiên bản |
 |---|---|
 | JDK | 17+ |
-| Maven | 3.9+ hoặc dùng `Backend/mvnw.cmd` |
+| Maven | 3.9+ hoặc dùng Maven wrapper của từng service |
 | Node.js | 22+ |
 | pnpm | 12.x |
 | PostgreSQL | 16+ |
@@ -91,44 +90,17 @@ psql -U postgres -d postgres -f Database/DB2/init.sql
 
 Mỗi database có thư mục `Database/DB1` hoặc `Database/DB2` gồm `init.sql`, `migrations/` (bản sao migration Flyway của từng service) và `seed/`. Migration chuẩn vẫn do Flyway của từng service sở hữu khi khởi động.
 
-Cấu hình mẫu cho **monolith legacy** (chỉ dùng khi chạy tham chiếu `Backend/`):
+Cấu hình mẫu cho frontend:
 
 ```powershell
-Copy-Item Backend/.env.example Backend/.env
 Copy-Item Frontend/.env.example Frontend/.env
 ```
 
-Bắt buộc thay trong `Backend/.env`:
+Mỗi service đọc cấu hình qua biến môi trường (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_ISSUER`, `INTERNAL_API_KEY`, ...). `JWT_SECRET` là bắt buộc, không có default trong code; profile `prod` fail-fast nếu cấu hình bảo mật chưa an toàn.
 
-```properties
-DB_URL=jdbc:postgresql://localhost:5432/techzone_computer
-DB_USERNAME=postgres
-DB_PASSWORD=<your-password>
-JWT_SECRET=<random-secret-at-least-32-characters>
-JWT_ISSUER=techzone-computer
-VNPAY_TMN_CODE=<your-tmn-code>
-VNPAY_HASH_SECRET=<your-hash-secret>
-REDIS_SSL=false
-```
+`Database/init.sql` chỉ là tài liệu SQL legacy; Flyway của từng service là nguồn chuẩn cho schema.
 
-Không dùng `Database/init.sql` để migration thủ công. File này là tài liệu SQL legacy; Flyway migration mới là nguồn chuẩn.
-
-Backend **không có default cho `JWT_SECRET`** và sẽ không khởi động nếu biến này thiếu hoặc vẫn là giá trị mẫu. Với profile `prod`, ứng dụng còn fail-fast nếu DB password, VNPay secret, CORS origin, secure cookie hoặc trusted-proxy policy chưa được cấu hình an toàn.
-
-`DB_URL`/`DATABASE_URL` được chuẩn hóa trước khi datasource bind (hỗ trợ URL `postgres://` và `jdbc:postgresql://`); credential được đọc riêng từ `DB_USERNAME`/`DB_PASSWORD`. Khi không có URL deployment, cấu hình Spring datasource chuẩn vẫn được giữ nguyên.
-
-### 3.2. Backend (legacy reference, không chạy trong Compose)
-
-```powershell
-cd Backend
-.\mvnw.cmd spring-boot:run
-```
-
-Ứng dụng tự chạy Flyway `V1–V13`, sau đó Hibernate chỉ validate schema. API dùng `http://localhost:2433` khi copy `Backend/.env.example` (`PORT=2433`), hoặc `http://localhost:8080` khi không có file `.env`; cần `JWT_SECRET` hợp lệ trước khi start.
-
-Tài liệu API: `http://localhost:<port>/swagger-ui/index.html`
-
-### 3.3. Frontend
+### 3.2. Frontend
 
 ```powershell
 cd Frontend
@@ -136,9 +108,9 @@ pnpm install
 pnpm dev
 ```
 
-Frontend dùng `VITE_API_URL`. Khi chạy full stack, trỏ về Gateway `http://localhost:8088`; nếu để trống, Vite proxy `/api` tới backend local cấu hình trong `vite.config.ts`.
+Frontend dùng `VITE_API_URL`. Khi chạy full stack, trỏ về Gateway `http://localhost:8088`; nếu để trống, Vite proxy `/api` tới gateway local cấu hình trong `vite.config.ts`.
 
-### 3.4. Catalog Service (chạy local)
+### 3.3. Catalog Service (chạy local)
 
 ```powershell
 cd services/catalog-service
@@ -165,7 +137,7 @@ Flyway của Catalog dùng schema `catalog` và history `catalog.catalog_flyway_
 
 Catalog hiện là **write source** cho product/brand/manufacturer: mọi thay đổi ghi product + ảnh + outbox trong cùng transaction. Outbox relay được bật bằng `CATALOG_PUBLISHER_ENABLED=true` (mặc định bật trong Compose) để publish `catalog.product.changed` ra RabbitMQ exchange `techzone.events`. Các service Commerce/Order/Engagement tiêu thụ event để đồng bộ snapshot cục bộ qua `PRODUCT_SNAPSHOT_CONSUMER_ENABLED=true`.
 
-Consumer legacy `catalog.product.changed` trong Catalog (`CATALOG_MESSAGING_ENABLED`, mặc định tắt) chỉ dùng khi còn chạy monolith như nguồn ghi cũ; khi Catalog đã sở hữu ghi thì để tắt hoặc đảm bảo metadata own-write tránh ghi đè.
+Consumer `catalog.product.changed` trong Catalog (`CATALOG_MESSAGING_ENABLED`, mặc định tắt) chỉ dùng khi cần nhận event từ nguồn ghi cũ trong giai đoạn quá độ; khi Catalog đã sở hữu ghi thì để tắt hoặc đảm bảo metadata own-write tránh ghi đè.
 
 Flow:
 - Product mutation ở Catalog enqueue event vào `catalog.outbox_events` cùng transaction.
@@ -178,51 +150,16 @@ Cấu hình liên quan:
 - Catalog: `CATALOG_PUBLISHER_ENABLED`, `CATALOG_OUTBOX_POLL_MS`, `CATALOG_MESSAGING_ENABLED`, `CATALOG_RABBIT_HEALTH_ENABLED`, `RABBITMQ_HOST/PORT/USERNAME/PASSWORD`, `CATALOG_EVENTS_*`, `MINIO_ENDPOINT/ACCESS_KEY/SECRET_KEY/BUCKET`.
 - Commerce/Order/Engagement: `PRODUCT_SNAPSHOT_CONSUMER_ENABLED=true` để bật consumer `catalog.product.changed`; mỗi service có durable queue riêng (`commerce.product-events.v1`, `orders.product-events.v1`, `engagement.product-events.v1`) + DLQ `<queue>.dlq`.
 - Payment: `ORDER_SERVICE_BASE_URL`, `INTERNAL_API_KEY`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL`.
-- Monolith legacy (chỉ khi chạy tham chiếu): `CATALOG_EVENTS_ENABLED`, `CATALOG_EVENTS_EXCHANGE`, `CATALOG_EVENTS_CONFIRM_TIMEOUT_MS`, `CATALOG_EVENTS_FIXED_DELAY_MS`.
 
 ### Hai database hợp nhất và backfill một lần
 
 - **DB1 = `techzone_db1`**: schemas `identity`, `catalog`, `commerce`; role `identity_svc`, `catalog_svc`, `commerce_svc`.
 - **DB2 = `techzone_db2`**: schemas `orders`, `payment`, `engagement`; role `orders_svc`, `payment_svc`, `engagement_svc`.
 - Compose mount `Database/DB1/init.sql` và `Database/DB2/init.sql` vào `/docker-entrypoint-initdb.d/` để tạo đúng 2 database, schema và role. Mỗi service dùng `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` riêng và chỉ có quyền trên schema của mình; không đọc chéo schema service khác lúc runtime.
-- Trên môi trường không dùng compose: chạy `Database/DB1/init.sql` và `Database/DB2/init.sql` bằng `postgres`, sau đó chạy một lần `Database/scripts/backfill-service-databases.ps1` để copy các bảng `public.*` liên quan từ monolith nguồn vào `public` của DB1/DB2 **trước lần khởi động đầu tiên** để Flyway `V2/V4` backfill vào schema riêng. Script không ghi vào database monolith.
+- Trên môi trường cần di trú dữ liệu từ database monolith cũ: chạy `Database/DB1/init.sql` và `Database/DB2/init.sql` bằng `postgres`, sau đó chạy một lần `Database/scripts/backfill-service-databases.ps1` để copy các bảng `public.*` liên quan từ database nguồn `techzone_computer` vào `public` của DB1/DB2 **trước lần khởi động đầu tiên** để Flyway `V2/V4` backfill vào schema riêng. Script không ghi vào database nguồn.
 - Sau backfill, bật `CATALOG_PUBLISHER_ENABLED=true` và `PRODUCT_SNAPSHOT_CONSUMER_ENABLED=true` để product snapshot tiếp tục đồng bộ qua RabbitMQ; customer snapshot của Engagement được refresh on-demand qua Identity internal API và cache lại.
 
 ## 4. Kiểm thử
-
-### Backend
-
-```powershell
-cd Backend
-.\mvnw.cmd clean test
-```
-
-Integration test migration cần PostgreSQL. Truyền thông số database khi chạy test:
-
-```powershell
-$env:DB_URL='jdbc:postgresql://127.0.0.1:5432/techzone_computer'
-$env:DB_USERNAME='postgres'
-$env:DB_PASSWORD='123'
-.\mvnw.cmd test
-```
-
-Rehearsal migration phải chạy trên database sạch. Sau khi tạo database tạm, chạy `DbMigrateRunnerTest` với `DB_URL` trỏ tới database đó; test xác nhận Flyway đủ `V1–V13`, JPA validate schema và index/constraint mới. Xóa database tạm sau khi kiểm thử.
-
-Các test quan trọng:
-
-- `DbMigrateRunnerTest`: Flyway history, bảng/index reliability, idempotent outbox insert, column của atomic capture/compensation và composite FK tài chính.
-- `CartServiceTest`: ownership/merge guest-cart, giới hạn tồn kho.
-- `OrderServiceTest`: scoped idempotency, state machine, atomic capture, compensation theo item, lock product theo ID và chặn overflow tổng tiền/số lượng.
-- `VoucherServiceTest`: reservation và usage limit.
-- `VNPayServiceTest`: checksum, webhook dedup, payload conflict, amount mismatch, late failure callback và lỗi xử lý có thể retry.
-- `VNPayPaymentIdempotencyTest`: request-hash conflict, trả lại payment session gốc, session hết hạn.
-- `PaymentRefundServiceTest`, `PaymentReconciliationServiceTest`: refund work item theo transaction, thứ tự khóa transaction → advisory, capture bị bỏ sót và duplicate capture.
-- `OutboxEventProcessorTest`, `OutboxRecoveryServiceTest`: fencing token, retry/backoff, payment-critical retry và admin recovery audit.
-- `OrderExpirationProcessorTest`: timeout transition và outbox event cùng transaction.
-- `OrderControllerAccessTokenTest`: ưu tiên header access token và không để guest đọc đơn của người khác.
-- `RedisConfigTest`, `DatasourceUrlNormalizerTest`: cache type allowlist và chuẩn hóa datasource an toàn.
-- `ProductServiceTest`: soft-delete ẩn khỏi catalog, checkout chặn sản phẩm inactive và chặn overflow bộ đếm tồn kho.
-- `VoucherRedemptionTest`: builder giữ đúng mặc định tài chính của voucher reservation.
 
 ### Frontend
 
@@ -248,14 +185,6 @@ mvn.cmd test
 ```
 
 Các service khác chạy tương tự với role/schema của mình trong DB1 hoặc DB2 (`identity_svc`, `commerce_svc`, `orders_svc`, `payment_svc`, `engagement_svc`).
-
-Khi monolith và Catalog cùng chạy, kiểm tra contract parity bằng script không cần npm dependency:
-
-```powershell
-$env:MONOLITH_BASE_URL='http://127.0.0.1:18080'
-$env:CATALOG_BASE_URL='http://127.0.0.1:18081'
-node services/catalog-service/scripts/catalog-contract-check.mjs
-```
 
 ### Gateway Service
 
@@ -292,7 +221,7 @@ GET /api/orders/123
 X-Order-Access-Token: <guest-access-token>
 ```
 
-`accessToken` query parameter vẫn được backend chấp nhận để tương thích client cũ, nhưng frontend mới không dùng nó.
+`accessToken` query parameter vẫn được Order Service chấp nhận để tương thích client cũ, nhưng frontend mới không dùng nó.
 
 ### Tạo phiên VNPay
 
@@ -328,7 +257,7 @@ Authorization: Bearer <admin-token>
 
 Các endpoint ADMIN khác của Payment: `/api/payment/v1/transactions`, `/api/payment/v1/transactions/{id}`, `/api/payment/v1/transactions/order/{orderId}`, `/api/payment/v1/webhooks`, `/api/payment/v1/refunds/{id}`.
 
-Backend không tự đánh dấu `COMPLETED`. Việc gọi API hoàn tiền thật của VNPay cần provider adapter hoặc thao tác đối soát có audit; cho tới lúc đó trạng thái là `PENDING`, tránh mất tiền trong im lặng.
+Payment Service không tự đánh dấu `COMPLETED`. Việc gọi API hoàn tiền thật của VNPay cần provider adapter hoặc thao tác đối soát có audit; cho tới lúc đó trạng thái là `PENDING`, tránh mất tiền trong im lặng.
 
 Runbook tối thiểu cho operator:
 
@@ -349,7 +278,7 @@ Cấu hình batch và chu kỳ chạy bằng `PAYMENT_RECONCILIATION_BATCH_SIZE`
 
 ### Requeue outbox
 
-Admin requeue event outbox `FAILED` chỉ có trong monolith legacy (`POST /api/internal/outbox/events/123/requeue`, không được Gateway route sau cutover). Với microservices, event lỗi được xử lý qua DLQ/retry của từng service hoặc thao tác vận hành trực tiếp trên bảng outbox của schema sở hữu; endpoint từ chối event không ở trạng thái `FAILED`, reset counter/backoff và ghi audit trong monolith. Payment-critical event không chuyển `FAILED`.
+Với microservices, event lỗi được xử lý qua DLQ/retry của từng service hoặc thao tác vận hành trực tiếp trên bảng outbox của schema sở hữu; không còn endpoint requeue outbox của monolith. Payment-critical event không chuyển `FAILED`.
 
 ## 6. Vận hành và observability
 
@@ -364,14 +293,13 @@ Admin requeue event outbox `FAILED` chỉ có trong monolith legacy (`POST /api/
 - Outbox recovery lưu audit append-only trong `outbox_event_recovery_audits`; không sửa ledger hoặc trạng thái tài chính trực tiếp.
 - Client IP cho rate limit/VNPay lấy từ RemoteIpValve của Tomcat; không tin header forwarding do client tự gửi trực tiếp.
 - Gateway access log chỉ ghi path không có query string và không ghi `Referer`, tránh rò `accessToken` của guest.
-- Redis cache deserialize dùng type allowlist; type ID không được phép bị từ chối thay vì khởi tạo class tùy ý.
-- Profile `prod` yêu cầu `TRUSTED_PROXY_REGEX` rõ ràng. Dùng `^$` nếu app không có reverse proxy; nếu có proxy, chỉ trust đúng IP/range của proxy đó.
+- Profile `prod` yêu cầu `TRUSTED_PROXY_REGEX` rõ ràng. Dùng `^$` nếu service không có reverse proxy; nếu có proxy, chỉ trust đúng IP/range của proxy đó.
 - Graceful shutdown và timeout shutdown phase được cấu hình.
-- Rabbit health mặc định không làm backend fail khi broker chưa được bật.
+- Rabbit health mặc định không làm service fail khi broker chưa được bật.
 
 ## 7. Gateway / hạ tầng Compose
 
-`services/gateway-service` (Spring Cloud Gateway WebFlux) cung cấp edge routing, timeout, rate limit, correlation propagation và metrics cho toàn bộ traffic. `gateway/nginx.conf` chỉ còn là cấu hình tham chiếu lịch sử, không được Compose sử dụng. Compose **không còn service `backend`** (monolith chỉ giữ mã nguồn tham chiếu):
+`services/gateway-service` (Spring Cloud Gateway WebFlux) cung cấp edge routing, timeout, rate limit, correlation propagation và metrics cho toàn bộ traffic. `gateway/nginx.conf` chỉ còn là cấu hình tham chiếu lịch sử, không được Compose sử dụng. Monolith đã được xoá khỏi repository; Compose chỉ chạy các service độc lập:
 
 ```powershell
 docker compose up -d postgres minio rabbitmq
@@ -404,7 +332,7 @@ Gateway route đầy đủ:
 - `/api/catalog` (không có subpath) redirect `308` sang `/api/catalog/v1/products`.
 - Rate limit tại edge: `10 req/s/IP` cho login/register, `40 req/s/IP` cho API khác (in-memory, phù hợp demo single-replica; production nên chuyển sang Redis/ingress limiter).
 
-`Backend/.dockerignore` và `Frontend/.dockerignore` loại `.env`, build output và local artifact khỏi Docker build context; chỉ `.env.example` được giữ lại làm tài liệu cấu hình.
+`Frontend/.dockerignore` và các `services/*/.dockerignore` loại `.env`, build output và local artifact khỏi Docker build context; chỉ `.env.example` được giữ lại làm tài liệu cấu hình.
 
 Không chạy service/frontend bằng Docker trong quy trình kiểm thử ứng dụng; dùng JDK/Maven và Node/pnpm native.
 
@@ -416,10 +344,8 @@ Không chạy service/frontend bằng Docker trong quy trình kiểm thử ứng
 4. Trước migration lớn: backup, kiểm tra volume, rehearsal trên database copy.
 5. Rollback ưu tiên rollback code/route; chỉ revert schema khi migration đã được thiết kế theo hướng backward-compatible.
 6. Không bật big-bang, không tách toàn bộ module cùng lúc.
-7. `V11` bổ sung payment request hash, URL phiên thanh toán và correlation id của outbox.
-8. `V12` bổ sung atomic capture link, checkout owner, compensation theo item và outbox recovery audit; migration cũ không được sửa sau khi đã áp dụng.
-9. `V13` thêm composite foreign key buộc capture/refund transaction thuộc đúng order và mở rộng cột checkout idempotency owner; migration cũ không được sửa sau khi đã áp dụng.
-10. Flyway của Catalog là authority riêng cho schema `catalog`; không dùng Flyway của monolith để sửa schema của service mới.
+7. Mỗi service sở hữu Flyway history riêng trong schema của mình; không sửa schema service khác hoặc dùng migration chung.
+8. Migration cũ không được sửa sau khi đã áp dụng; thay đổi mới phải thêm version mới.
 
 ## 9. Lưu ý vận hành hiện tại
 
@@ -431,7 +357,7 @@ Không chạy service/frontend bằng Docker trong quy trình kiểm thử ứng
 - Credential VNPay cũ vẫn còn trong Git history. Phải rotate tại provider trước khi triển khai; việc rewrite history cần phê duyệt riêng vì thay đổi commit hash và force-push.
 - `services/gateway-service` có test context load + filter (internal 404, unknown API 404, correlation ID, rate limit) và CI job Maven verify. `gateway/nginx.conf` legacy chỉ còn tham chiếu; không dùng trong runtime.
 - Traffic frontend đã được route hoàn toàn sang microservices qua Spring Cloud Gateway; chưa có E2E test full-stack tự động ở môi trường Docker trong phiên này vì Docker daemon không chạy. Cần chạy `docker compose up --build`, smoke test các luồng login/sản phẩm/giỏ hàng/đơn thanh toán/bảo hành, đồng thời mở Prometheus targets và Grafana dashboard để xác nhận đủ 7 service `UP` trước khi triển khai thật.
-- Monolith `Backend/` vẫn được giữ nguyên trong repo làm tham chiếu/rollback; nếu cần rollback khẩn cấp có thể khôi phục service `backend` và route Gateway về monolith (kèm database `techzone_computer` cũ).
+- Monolith `Backend/` đã được xoá khỏi repository sau khi xác nhận toàn bộ controller/chức năng đã được port sang microservices. Rollback dựa vào phiên bản release trước của từng service, backup DB1/DB2 và lịch sử Git.
 
 ## 10. License
 
