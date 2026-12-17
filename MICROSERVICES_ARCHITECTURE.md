@@ -7,7 +7,7 @@
 - Persistence được hợp nhất thành **2 PostgreSQL database**, mỗi service vẫn sở hữu schema + role + Flyway history riêng:
   - **DB1 = `techzone_db1`**: `identity` (`identity_svc`), `catalog` (`catalog_svc`), `commerce` (`commerce_svc`).
   - **DB2 = `techzone_db2`**: `orders` (`orders_svc`), `payment` (`payment_svc`), `engagement` (`engagement_svc`).
-- `Database/DB1/init.sql` và `Database/DB2/init.sql` tạo role, database, schema (owner đúng role), cấp quyền và chặn role service này truy cập schema service khác. Mỗi thư mục DB có thêm `migrations/` và `seed/`. Compose mount trực tiếp 2 file init này; `Database/init/01-service-databases.sql` chỉ còn là wrapper tương thích.
+- `Database/DB1/init.sql` và `Database/DB2/init.sql` tạo role, database, schema (owner đúng role), cấp quyền và chặn role service này truy cập schema service khác. Mỗi thư mục DB có thêm `migrations/` và `seed/`. Compose mount trực tiếp 2 file init này.
 - Runtime không đọc/ghi chéo schema của service khác; tích hợp qua HTTP internal (`X-Internal-Token`) hoặc event RabbitMQ.
 - Backfill một lần từ database monolith cũ (nếu cần di trú dữ liệu): chạy `Database/scripts/backfill-service-databases.ps1` trước lần khởi động đầu tiên để copy các bảng legacy `public.*` cần thiết vào `public` của DB1/DB2; Flyway `V2/V4` của từng service copy tiếp vào schema riêng. Script không ghi vào database nguồn.
 
@@ -319,9 +319,7 @@ techzone-computer/
 ├── Database/
 │   ├── DB1/                    # init.sql + migrations + seed (identity, catalog, commerce)
 │   ├── DB2/                    # init.sql + migrations + seed (orders, payment, engagement)
-│   ├── migrations/ seed/       # SQL legacy monolith (tham chiếu/backfill)
-│   ├── scripts/backfill-service-databases.ps1
-│   └── init/01-service-databases.sql  # wrapper tương thích
+│   └── scripts/backfill-service-databases.ps1  # one-time backfill từ monolith cũ
 ├── services/
 │   ├── catalog-service/        # Catalog: product/brand/manufacturer/gallery (schema catalog, DB1)
 │   ├── identity-service/       # Identity: auth/users/addresses/settings (schema identity, DB1)

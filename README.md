@@ -98,7 +98,7 @@ Copy-Item Frontend/.env.example Frontend/.env
 
 Mỗi service đọc cấu hình qua biến môi trường (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_ISSUER`, `INTERNAL_API_KEY`, ...). `JWT_SECRET` là bắt buộc, không có default trong code; profile `prod` fail-fast nếu cấu hình bảo mật chưa an toàn.
 
-`Database/init.sql` chỉ là tài liệu SQL legacy; Flyway của từng service là nguồn chuẩn cho schema.
+Flyway của từng service là nguồn chuẩn duy nhất cho schema.
 
 ### 3.2. Frontend
 
