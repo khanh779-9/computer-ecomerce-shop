@@ -74,6 +74,9 @@ jobs:
       DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_catalog_test
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      INTERNAL_API_KEY: ci-only-internal-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -83,6 +86,201 @@ jobs:
           cache: maven
           cache-dependency-path: services/catalog-service/pom.xml
       - name: Verify Catalog service
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  identity-service:
+    name: Identity service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_identity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_identity_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/identity-service
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_identity_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      INTERNAL_API_KEY: ci-only-internal-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/identity-service/pom.xml
+      - name: Verify Identity service
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  commerce-service:
+    name: commerce service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_commerce_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_commerce_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/commerce-service
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_commerce_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      INTERNAL_API_KEY: ci-only-internal-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/commerce-service/pom.xml
+      - name: Verify commerce-service
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  order-service:
+    name: order service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_orders_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_orders_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/order-service
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_orders_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      INTERNAL_API_KEY: ci-only-internal-key
+      COMMERCE_BASE_URL: http://127.0.0.1:8083
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/order-service/pom.xml
+      - name: Verify order-service
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  payment-service:
+    name: payment service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_payment_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_payment_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/payment-service
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_payment_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      INTERNAL_API_KEY: ci-only-internal-key
+      ORDER_SERVICE_BASE_URL: http://127.0.0.1:8084
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/payment-service/pom.xml
+      - name: Verify payment-service
+        run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+  engagement-service:
+    name: engagement service tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: techzone_engagement_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d techzone_engagement_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/engagement-service
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/techzone_engagement_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: ci-only-jwt-secret-with-at-least-32-characters
+      JWT_ISSUER: techzone-computer
+      INTERNAL_API_KEY: ci-only-internal-key
+      IDENTITY_BASE_URL: http://127.0.0.1:8082
+      ORDER_SERVICE_BASE_URL: http://127.0.0.1:8084
+      CATALOG_BASE_URL: http://127.0.0.1:8081
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/engagement-service/pom.xml
+      - name: Verify engagement-service
         run: bash ./mvnw --batch-mode --no-transfer-progress verify
 
   catalog-contract:
@@ -300,16 +498,37 @@ jobs:
       - name: Build frontend
         run: pnpm build
 
-  gateway:
-    name: Gateway configuration
+  gateway-service:
+    name: Gateway service tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/gateway-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: services/gateway-service/pom.xml
+      - name: Verify gateway-service
+        run: mvn --batch-mode --no-transfer-progress verify
+
+  monitoring:
+    name: Monitoring config and Compose
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate nginx configuration
-        run: >-
-          docker run --rm
-          --add-host backend:127.0.0.1
-          --add-host catalog-service:127.0.0.1
-          --add-host frontend:127.0.0.1
-          -v "$PWD/gateway/nginx.conf:/etc/nginx/nginx.conf:ro"
-          nginx:1.27-alpine nginx -t
+      - name: Validate Prometheus config and alert rules
+        run: |
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint /bin/promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check rules /etc/prometheus/alerts.yml
+      - name: Validate Grafana dashboard JSON
+        run: python3 -m json.tool monitoring/grafana/dashboards/techzone-microservices.json > /dev/null
+      - name: Validate docker-compose config
+        run: docker compose config --quiet

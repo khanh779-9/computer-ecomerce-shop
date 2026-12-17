@@ -2,9 +2,18 @@
 
 > Tài liệu này mô tả lộ trình **từ modular monolith hiện tại** sang microservices. Mục tiêu là giảm rủi ro bằng route/contract/saga từng bước, không viết lại toàn bộ hệ thống.
 
+## 0. Hai database hợp nhất, schema theo service (đã dựng)
+
+- Persistence được hợp nhất thành **2 PostgreSQL database**, mỗi service vẫn sở hữu schema + role + Flyway history riêng:
+  - **DB1 = `techzone_db1`**: `identity` (`identity_svc`), `catalog` (`catalog_svc`), `commerce` (`commerce_svc`).
+  - **DB2 = `techzone_db2`**: `orders` (`orders_svc`), `payment` (`payment_svc`), `engagement` (`engagement_svc`).
+- `Database/DB1/init.sql` và `Database/DB2/init.sql` tạo role, database, schema (owner đúng role), cấp quyền và chặn role service này truy cập schema service khác. Mỗi thư mục DB có thêm `migrations/` và `seed/`. Compose mount trực tiếp 2 file init này; `Database/init/01-service-databases.sql` chỉ còn là wrapper tương thích.
+- Runtime không đọc/ghi chéo schema của service khác; tích hợp qua HTTP internal (`X-Internal-Token`) hoặc event RabbitMQ.
+- Backfill một lần từ monolith: chạy `Database/scripts/backfill-service-databases.ps1` trước lần khởi động đầu tiên để copy các bảng legacy `public.*` cần thiết vào `public` của DB1/DB2; Flyway `V2/V4` của từng service copy tiếp vào schema riêng. Script không ghi vào database monolith.
+
 ## 1. Nguyên tắc bất di bất dịch
 
-1. **Strangler Fig**: route từng nhóm endpoint sang service mới; monolith vẫn là fallback.
+1. **Strangler Fig**: route từng nhóm endpoint sang service mới; trước cutover monolith là fallback, sau cutover monolith chỉ còn mã nguồn tham chiếu/rollback.
 2. **Expand–migrate–contract**: không phá schema/contract cũ trong cùng một deploy.
 3. **At-least-once events + idempotent consumers**: outbox, inbox, unique event key.
 4. **Không ACID xuyên database**: Saga + compensation; không dùng 2PC.
@@ -29,18 +38,26 @@
 | Outbox claim/retry | Hoàn tất | `SKIP LOCKED`, fencing token, stale recovery, backoff |
 | Outbox dead-letter recovery | Hoàn tất | payment event retry vô hạn; admin requeue có audit append-only |
 | Refund an toàn | Hoàn tất một phần | durable PENDING work item theo transaction; provider refund adapter còn lại |
-| Correlation/metrics | Hoàn tất | `X-Correlation-ID`, Actuator/Prometheus |
+| Correlation/metrics | Hoàn tất | `X-Correlation-ID`, Actuator/Prometheus (7 service), Grafana dashboard + alert rules |
 | JWT trust boundary | Hoàn tất | secret bắt buộc, issuer validation, production fail-fast |
 | Trusted-proxy policy | Hoàn tất | exact proxy regex; không fallback raw forwarding header |
 | Guest order access | Hoàn tất | signed token qua `X-Order-Access-Token`; query chỉ là compatibility fallback |
 | Cache deserialization | Hoàn tất | Redis type allowlist, không dùng laissez-faire/default typing toàn phạm vi |
-| Edge Gateway | Cấu hình xong, chưa staging cutover | `gateway/nginx.conf`, route tĩnh; `nginx -t` pass; Compose chỉ publish edge |
-| Catalog candidate | Đã dựng, chưa cutover | `services/catalog-service`, Clean Architecture + ArchUnit, schema `catalog`, contract versioned |
+| Edge Gateway | Đã cutover | `services/gateway-service` (Spring Cloud Gateway WebFlux) route toàn bộ legacy + versioned path tới 6 service, chặn internal/unknown API 404, propagate correlation ID, rate limit; test 6/6 pass; Compose chỉ publish edge |
+| Monitoring | Đã dựng | Prometheus scrape 7 service, alert rules + Grafana provisioning/dashboard trong `monitoring/`; compose bind loopback 9090/3000 |
+| Database layout | Đã hợp nhất 2 DB | DB1 (identity/catalog/commerce) + DB2 (orders/payment/engagement), init scripts đã chạy thật trên PostgreSQL 18 local |
+| Catalog service | Đã cutover | `services/catalog-service`, sở hữu write product/brand/manufacturer/gallery/trending + outbox, phục vụ legacy `/api/products/**`, `/api/brands/**`, `/api/manufacturers/**` và versioned `/api/catalog/v1/**` |
 | Catalog backfill/reconciliation | Đã dựng, cần live sync | V1–V2, sync/reconciliation SQL; clean DB + local đều 36/36 active, 0 mismatch |
 | Catalog contract parity | Pass local | products/categories/bestsellers/latest/detail cùng status/payload |
-| CI | Cấu hình xong | Backend/Catalog Maven verify + Vitest + frontend build + nginx config + catalog-live-sync job |
+| CI | Cấu hình xong | Backend + 6 service Maven verify + Gateway Service Maven verify + Vitest + frontend build + Prometheus/Grafana config check + catalog-live-sync job |
 | Catalog live-sync | Đã dựng, CI kiểm thử | outbox → RabbitMQ confirm → inbox/projection; duplicate, conflict, DLQ; opt-in `CATALOG_*_ENABLED` |
-| Rabbit cross-service publish | Chưa bật production | broker đã chuẩn bị; bật khi tách Order/Payment |
+| Identity service | Đã cutover | `services/identity-service`, schema `identity` (DB1), legacy `/api/auth/**`, `/api/users/**`, `/api/settings/**` + versioned `/api/identity/v1/**`; employee CRUD, địa chỉ, settings; cộng điểm cập nhật hạng |
+| Commerce service | Đã cutover | `services/commerce-service`, schema `commerce` (DB1), legacy `/api/cart/**`, `/api/vouchers/**` + versioned `/api/commerce/v1/**`, internal redemption bảo vệ `X-Internal-Token` |
+| Order service | Đã cutover | `services/order-service`, schema `orders` (DB2), legacy `/api/orders/**` + versioned `/api/orders/v1/orders/**`, checkout/idempotency/state machine, voucher qua HTTP Commerce, inventory snapshot cục bộ, outbox `payment.expired` |
+| Payment service | Đã cutover | `services/payment-service`, schema `payment` (DB2), legacy `/api/payment/vnpay/**` + versioned `/api/payment/v1/**` (VNPay create/callback/IPN, read/ops ADMIN) |
+| Engagement service | Đã cutover | `services/engagement-service`, schema `engagement` (DB2), legacy warranty/notifications/reviews/wishlist + versioned `/api/engagement/v1/**`, snapshot product/customer |
+| Rabbit cross-service publish | Một phần | Catalog outbox relay publish `catalog.product.changed` (`CATALOG_PUBLISHER_ENABLED`); consumer snapshot Commerce/Order/Engagement opt-in; Order/Payment chưa có relay outbox, Engagement chưa có producer notification |
+| Test suites | Pass local trên DB1/DB2 | Catalog 31, Identity 34, Commerce 19, Order 19, Payment 13, Engagement 41 = 157/157 với role riêng trên 2 database hợp nhất |
 
 ## 3. Kiến trúc đích
 
@@ -58,25 +75,28 @@ Edge Gateway / Spring Cloud Gateway
   ├── Payment Service
   └── Engagement Service (Warranty + Notification)
   │
-  ├── PostgreSQL schema/database ownership theo service
-  ├── Redis dùng chung ban đầu, cache namespace theo service
-  ├── RabbitMQ: topic exchange + inbox/outbox
-  └── Object storage/MinIO
+  ├── PostgreSQL DB1: schemas identity | catalog | commerce (role riêng từng schema)
+  ├── PostgreSQL DB2: schemas orders | payment | engagement (role riêng từng schema)
+  ├── RabbitMQ: topic exchange + outbox/inbox
+  ├── Object storage/MinIO
+  └── Prometheus + Grafana: scrape `/actuator/prometheus`, dashboard + alert
 ```
 
-### Lộ trình ownership dữ liệu
-
-Trước khi tách database, service mới dùng schema riêng trên cùng PostgreSQL instance:
+### Ownership dữ liệu hiện tại
 
 ```text
-identity
-catalog
-commerce
-payment
-engagement
+techzone_db1
+├── identity   (identity_svc)
+├── catalog    (catalog_svc)
+└── commerce   (commerce_svc)
+
+techzone_db2
+├── orders     (orders_svc)
+├── payment    (payment_svc)
+└── engagement (engagement_svc)
 ```
 
-Sau khi service đã ổn định và có traffic/SLO riêng, mới cân nhắc database riêng. Việc dùng chung schema giúp giảm chi phí vận hành nhưng vẫn giữ ranh giới dữ liệu và tránh truy cập chéo bằng JPA.
+Hai database giảm chi phí vận hành so với 6 instance nhưng vẫn giữ ranh giới dữ liệu bằng schema + role + Flyway history riêng; không service nào được cấp quyền chéo schema khác. Monolith `Backend/` chỉ còn là mã nguồn tham chiếu/rollback, không chạy trong Compose.
 
 ## 4. Năm milestone chuyển đổi
 
@@ -106,44 +126,44 @@ Sau khi service đã ổn định và có traffic/SLO riêng, mới cân nhắc 
 
 **Exit criteria**: full backend/frontend CI xanh; migration rehearsal trên DB sạch; rollback/runbook được review.
 
-### Milestone 1 — Gateway / Edge (đang triển khai, chưa production cutover)
+### Milestone 1 — Gateway / Edge (đã cutover cấu hình)
 
 **Mục tiêu**: mọi traffic đi qua một edge ổn định trước khi service bị tách.
 
-1. **Đã dựng** `gateway/nginx.conf`; config pass `nginx -t`, CI có validation bằng image Nginx cố định.
+1. **Đã dựng** `services/gateway-service` bằng Spring Cloud Gateway WebFlux (route tĩnh cấu hình trong `application.yml`); test context + filter pass 6/6; CI có job Maven verify. `gateway/nginx.conf` chỉ còn tham chiếu lịch sử.
 2. **Đã dựng** path/timeout/correlation ID/rate limit; CORS và policy production vẫn cần review theo môi trường.
-3. **Đã dựng** route versioned `/api/catalog/**`; user traffic `/api/products/**` vẫn trả monolith.
-4. **Đã có script** parity status/payload cho product collection/detail; cần gắn vào staging telemetry.
-5. **Đã cấu hình** mirror read-only cho products/categories/bestsellers/latest; lỗi mirror không ảnh hưởng user response.
-6. **Đã tách availability**: Gateway không phụ thuộc health Catalog để khởi động.
-7. Chưa chuyển 100% production traffic qua edge và chưa lấy SLO baseline/rollback rehearsal staging.
+3. **Đã chuyển** toàn bộ legacy `/api/**` và versioned `/api/<svc>/v1/**` tới service sở hữu; bỏ upstream monolith và mirror/shadow.
+4. **Đã chặn** toàn bộ `/api/{catalog,identity,commerce,orders,payment,engagement}/v1/internal/**` bằng 404 ở edge; fallback `/api/**` không khớp route cũng 404.
+5. **Đã có script** parity status/payload cho product collection/detail làm tham chiếu kiểm thử.
+6. Compose chỉ publish Gateway; frontend và các service nội bộ không lộ trực tiếp.
+7. Chưa có SLO baseline/rollback rehearsal staging và chưa chạy E2E Docker trong phiên này (Docker daemon tắt).
 
-**Không làm**: chuyển toàn bộ route cùng lúc; thêm Eureka khi chưa cần.
+**Không làm**: thêm Eureka khi chưa cần.
 
-**Rollback**: đổi route về monolith trong vài phút.
+**Rollback**: khôi phục service `backend` từ mã nguồn monolith đã giữ nguyên và trỏ lại route Gateway về monolith/database cũ.
 
 **Exit criteria**: 100% traffic qua Gateway; không có contract drift; SLO và dashboard đã baseline.
 
-### Milestone 2 — Catalog (candidate read-only đã dựng, chưa cutover)
+### Milestone 2 — Catalog (đã cutover)
 
-**Scope**: `product`, `brand`, `manufacturer`, category, stock read model.
+**Scope**: `product`, `brand`, `manufacturer`, category, gallery, trending, stock read/write model.
 
-1. **Đã làm** schema `catalog`, Flyway history riêng và runtime chỉ đọc schema của Catalog.
-2. **Đã làm** contract versioned `/api/catalog/v1/**`; product cache chưa chuyển.
-3. **Đã làm** backfill một lần, operator sync advisory-lock và reconciliation field-level; live event sync đã dựng (outbox → RabbitMQ → inbox/projection), CI chạy job kiểm thử với RabbitMQ container, mặc định tắt (`CATALOG_*_ENABLED=false`), chỉ bật opt-in.
-4. **Đã làm** HTTP contract parity local; Gateway mirror collection read-only, chưa có canary percentage.
-5. **Giữ nguyên** inventory write ở monolith cho tới khi có reservation protocol.
+1. **Đã làm** schema `catalog` (DB1), Flyway history riêng; runtime chỉ đọc/ghi schema Catalog.
+2. **Đã làm** legacy `/api/products/**`, `/api/brands/**`, `/api/manufacturers/**` và contract versioned `/api/catalog/v1/**`. Catalog sở hữu ghi product + ảnh + brand + manufacturer + trending.
+3. **Đã làm** backfill một lần và reconciliation; mutation ghi transactional outbox, relay publish `catalog.product.changed` khi `CATALOG_PUBLISHER_ENABLED=true`; consumer legacy `CATALOG_MESSAGING_ENABLED` giữ opt-in cho giai đoạn quá độ.
+4. **Đã làm** HTTP contract parity local và test suite Catalog 31/31.
+5. **Đã làm** HTTP internal review-stats cho Engagement; write review-stats chỉ cập nhật DB, chưa phát lại `catalog.product.changed`.
 6. **Đã làm** Clean Architecture + ArchUnit boundary test; không import entity/service khác.
-7. Cutover chỉ được bắt đầu sau khi có live sync, staging shadow telemetry, reconciliation liên tục và rollback rehearsal.
 
-**Rollback**: route catalog reads về monolith; Catalog service có thể dừng mà không mất dữ liệu ghi. Event DLQ và `event_conflicts` được đối soát trước khi mở lại traffic.
+**Rollback**: khôi phục monolith và đồng bộ ngược dữ liệu catalog từ schema `catalog` nếu cần; event DLQ và `event_conflicts` được đối soát trước khi mở lại traffic.
 
 **Exit criteria**: độ trễ/error không xấu hơn baseline; reconciliation 100%; duplicate idempotency, conflict audit và DLQ routing đã kiểm thử; rollback đã rehearsal.
 
-### Milestone 3 — Identity
+### Milestone 3 — Identity (đã cutover)
 
 **Scope**: customer, staff/admin identity, roles, token issuer.
 
+0. **Đã làm** `services/identity-service`: schema `identity` (DB1), Flyway history riêng, bảng `internal_users`/`customers`, backfill một lần từ `public.users`/`public.customers` giữ nguyên ID; phục vụ legacy `/api/auth/**` (login/register/logout), `/api/users/**` (me, by-id, by-email, employee CRUD/status), `/api/users/me/addresses/**`, `/api/settings/**` và versioned `/api/identity/v1/**`; phát JWT cùng `JWT_SECRET`/`JWT_ISSUER`, cộng điểm tự cập nhật hạng thành viên; Gateway route đầy đủ; ArchUnit.
 1. Tạo schema `identity` và sync customer read-only.
 2. Dùng asymmetric key/JWKS để Gateway xác thực; service verify issuer/audience.
 3. Chuyển login/refresh/role sang Identity.
@@ -154,25 +174,32 @@ Sau khi service đã ổn định và có traffic/SLO riêng, mới cân nhắc 
 
 **Exit criteria**: không có dữ liệu nhận diện ghi kép; audit truy cập đầy đủ; incident revoke được test.
 
-### Milestone 4 — Promotion / Cart
+### Milestone 4 — Promotion / Cart (đã cutover)
 
 **Scope**: voucher, promotion, cart ownership, merge guest/customer.
 
-1. Tạo schema `commerce`.
-2. Voucher reservation chuyển sang service Promotion với idempotent reservation token.
-3. Cart dùng owner key do Gateway/Identity cung cấp; không nhận owner ID tùy ý từ browser.
-4. Guest cookie và customer merge được giữ nguyên semantics.
-5. Cart service gọi Catalog bằng contract chỉ-đọc; không dùng JPA entity của Catalog.
+0. **Đã làm** `services/commerce-service`: schema `commerce` (DB1: carts, cart_items, vouchers, voucher_redemptions, product_snapshots), Flyway history riêng, backfill một lần giữ nguyên ID, Clean Architecture + ArchUnit; phục vụ legacy `/api/cart/**`, `/api/vouchers/**` và versioned `/api/commerce/v1/cart/**`, `/api/commerce/v1/vouchers/**`; internal `/api/commerce/v1/internal/redemptions/{reserve,/{orderId}/used,/{orderId}/release}` bảo vệ bằng `X-Internal-Token`; Gateway route đầy đủ và chặn internal ra edge.
+1. Tạo schema `commerce` — đã làm.
+2. Voucher reservation chuyển sang service Promotion với idempotent reservation token — đã có reservation `RESERVED→USED/RELEASED` qua HTTP nội bộ; cần idempotency token/tracing khi cutover.
+3. Cart dùng owner key do Gateway/Identity cung cấp; không nhận owner ID tùy ý từ browser — giữ semantics JWT customer hoặc cookie guest HttpOnly như monolith.
+4. Guest cookie và customer merge được giữ nguyên semantics — đã port và có unit test; cần parity test với monolith.
+5. **Đã làm** Cart service dùng `commerce.product_snapshots` (không đọc DB Catalog); backfill một lần + consumer RabbitMQ `catalog.product.changed` (queue riêng `commerce.product-events.v1`, opt-in) để sync liên tục trước cutover.
 
 **Rollback**: route cart/promotion về monolith; reservation TTL ngắn để tự expire.
 
 **Exit criteria**: không mất voucher reservation; cart merge không nhân đôi item; ownership tests xanh ở edge và service.
 
-### Milestone 5 — Order + Payment Saga
+### Milestone 5 — Order + Payment Saga (đã cutover)
 
 **Scope**: checkout, order, stock hold/release, VNPay, refund.
 
-Đây là milestone rủi ro cao nhất; chỉ bắt đầu khi các milestone trước đã ổn định.
+Đây là milestone rủi ro cao nhất; đã hoàn tất cutover sang 2 service riêng.
+
+**Đã cutover**:
+- `services/order-service`: schema `orders` (DB2: orders, order_items, inventory_snapshots, outbox_events), Flyway history riêng, backfill một lần giữ nguyên ID; phục vụ legacy `/api/orders/**` và versioned `/api/orders/v1/orders/**` với `Idempotency-Key` + advisory lock + request hash, guest cookie/signed access token, my-orders/detail/status patch/delete, state machine + compensation tồn kho/voucher, scheduler hết hạn opt-in + outbox `payment.expired`; gọi Commerce/Catalog qua `COMMERCE_BASE_URL`/`CATALOG_BASE_URL` + `X-Internal-Token`.
+- `services/payment-service`: schema `payment` (DB2: payment_transactions, payment_webhook_events, payment_transaction_events, payment_refund_requests, outbox_events), read/ops ADMIN `/api/payment/v1/{transactions,webhooks,refunds}/**`; phục vụ legacy `/api/payment/vnpay/{create-payment,callback,ipn}` (tương thích `/vnpay-ipn`) và versioned `/api/payment/v1/vnpay/**`, gọi Order qua HTTP internal (`payment-view`, `payment-capture`) bằng `X-Internal-Token`, không đọc DB chung.
+- Order/Engagement: consumer `catalog.product.changed` (queue riêng, opt-in) đồng bộ `orders.inventory_snapshots` (giữ local stock reservation) và `engagement.product_snapshots`; Order có internal endpoint `/purchases`, `/orders/{id}/contains` cho Engagement và `/payment-view`, `/payment-capture` cho Payment; Catalog có internal endpoint `POST /api/catalog/v1/internal/products/{id}/review-stats` cho Engagement.
+- Khoảng trống còn lại: outbox publisher RabbitMQ cho Payment/Order thay vì chỉ ghi bảng outbox; refund provider adapter VNPay; customer snapshot event từ Identity (hiện on-demand cache); chaos test và rollback rehearsal.
 
 ```mermaid
 sequenceDiagram
@@ -219,13 +246,15 @@ Các quy tắc bắt buộc:
 
 **Exit criteria**: chaos test webhook trùng/đảo thứ tự; no double stock/voucher; refund queue có runbook; cutover/rollback rehearsal thành công.
 
-## 5. Sau Milestone 5 — Warranty / Engagement
+## 5. Sau Milestone 5 — Warranty / Engagement (đã cutover)
 
-Warranty, notification và engagement chỉ được tách sau khi Order/Payment Saga đã ổn định:
+Warranty, notification và engagement đã được chuyển sang service riêng sau khi Order/Payment Saga dựng xong:
 
+- **Đã dựng** `services/engagement-service`: schema `engagement` (DB2, product_serials, warranties, warranty_claims, warranty_repair_events, notifications, reviews, wishlists + snapshot product/customer), Flyway history riêng, backfill một lần giữ nguyên ID, Clean Architecture + ArchUnit; phục vụ legacy `/api/warranty/**`, `/api/notifications/**`, `/api/products/{id}/reviews/**`, `/api/reviews/**`, `/api/wishlist/**` và versioned `/api/engagement/v1/**`; consumer `catalog.product.changed` (opt-in) sync product snapshot; gọi Identity (customer/points), Order (purchase verification), Catalog (review stats) qua internal HTTP.
 - Warranty/serial lookup là bounded context read-heavy, candidate tốt cho bước sau.
-- Notification là consumer event-driven, không nằm trong transaction thanh toán.
+- Notification là consumer event-driven, không nằm trong transaction thanh toán — hiện mới là read/update inbox, chưa có consumer phát thông báo.
 - Dữ liệu engagement không trở thành nguồn quyết định tồn kho/thanh toán.
+- Đã có consumer product snapshot qua RabbitMQ; customer snapshot được refresh on-demand qua Identity internal API. Còn lại: phát notification qua outbox/event và customer event sync liên tục.
 
 ## 6. Contract và event versioning
 
@@ -277,22 +306,37 @@ Mỗi service phải có:
 
 - Provider refund adapter chưa có. Refund work item giữ trạng thái `PENDING`; operator chưa thể đánh dấu `COMPLETED` nếu chưa đối soát bằng chứng từ VNPay.
 - Credential VNPay cũ còn trong Git history. Rotate tại provider trước khi triển khai; rewrite history cần phê duyệt riêng.
-- Host kiểm thử không có Nginx binary. CI/deploy phải chạy `nginx -t` trước khi đổi traffic.
+- Docker daemon không chạy trong phiên cutover: chưa chạy `docker compose up --build` và chưa có E2E frontend → Spring Cloud Gateway → service → DB1/DB2. Trước khi triển khai phải chạy các bước này, đồng thời xác nhận Prometheus scrape đủ 7 service `UP` và Grafana dashboard/alert hoạt động.
 - Chưa có stress/chaos test PostgreSQL dài hạn cho nhiều callback, refund và checkout đồng thời. Unit test và rà lock ordering giảm rủi ro nhưng không thay thế bằng chứng concurrency trên môi trường gần production.
-- Gateway edge đã có cấu hình, `nginx -t` pass và Compose route; chưa có bằng chứng 100% production traffic qua edge, SLO baseline hoặc rollback rehearsal production.
-- Catalog candidate đã có data/HTTP parity local và shadow config, nhưng chưa có canary, staging telemetry hoặc rollback rehearsal; user traffic vẫn phải lấy từ monolith. Live-sync outbox/inbox đã dựng và CI có job kiểm thử, nhưng chỉ bật khi operator opt-in và đã xem xét runbook DLQ/reconciliation/rollback.
+- Spring Cloud Gateway đã route 100% legacy + versioned path tới microservices; chưa có SLO baseline hoặc rollback rehearsal production. Rollback dựa vào mã nguồn monolith `Backend/` còn giữ nguyên và database monolith cũ. Rate limit in-memory phù hợp single-replica; cần Redis/ingress limiter nếu scale ngang.
+- Catalog đã là write owner; outbox relay publish `catalog.product.changed` nhưng review-stats internal chỉ cập nhật DB (chưa phát lại event), Order/Payment outbox chưa có relay RabbitMQ, notification producer của Engagement chưa triển khai, customer snapshot Identity đồng bộ on-demand thay vì event liên tục.
 
 ## 10. Nguồn ảo chụp kiến trúc
 
 ```text
 techzone-computer/
-├── Backend/                    # modular monolith strangler + write source
+├── Backend/                    # mã nguồn monolith tham chiếu/rollback (không chạy trong Compose)
 ├── Frontend/                   # React client
+├── Database/
+│   ├── DB1/                    # init.sql + migrations + seed (identity, catalog, commerce)
+│   ├── DB2/                    # init.sql + migrations + seed (orders, payment, engagement)
+│   ├── migrations/ seed/       # SQL legacy monolith (tham chiếu/backfill)
+│   ├── scripts/backfill-service-databases.ps1
+│   └── init/01-service-databases.sql  # wrapper tương thích
 ├── services/
-│   └── catalog-service/        # read-only Catalog candidate (Clean Architecture)
-├── gateway/nginx.conf          # edge / reverse proxy candidate
-├── docker-compose.yml          # infra + optional full demo
+│   ├── catalog-service/        # Catalog: product/brand/manufacturer/gallery (schema catalog, DB1)
+│   ├── identity-service/       # Identity: auth/users/addresses/settings (schema identity, DB1)
+│   ├── commerce-service/       # Promotion + Cart (schema commerce, DB1)
+│   ├── order-service/          # Order checkout/lifecycle (schema orders, DB2)
+│   ├── payment-service/        # Payment ledger/refund/VNPay (schema payment, DB2)
+│   ├── engagement-service/     # Warranty/RMA + Review + Wishlist + Notification (schema engagement, DB2)
+│   └── gateway-service/        # Spring Cloud Gateway WebFlux edge (:8088 public)
+├── monitoring/
+│   ├── prometheus/             # scrape config + alert rules
+│   └── grafana/                # provisioning datasource + dashboard
+├── gateway/nginx.conf          # cấu hình Nginx cũ, chỉ còn tham chiếu
+├── docker-compose.yml          # postgres (DB1/DB2) + minio + rabbitmq + 6 service + frontend + gateway-service + prometheus + grafana
 └── MICROSERVICES_ARCHITECTURE.md
 ```
 
-Không tạo sẵn 7 service rỗng. Mỗi service mới chỉ được tạo khi milestone tương ứng có contract, dữ liệu, SLO, vận hành và rollback cụ thể.
+Không tạo 7 service rỗng. Mỗi service mới chỉ được tạo khi milestone tương ứng có contract, dữ liệu, SLO, vận hành và rollback cụ thể.
