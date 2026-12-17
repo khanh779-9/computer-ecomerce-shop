@@ -31,7 +31,7 @@ export function MiniCartDrawer() {
           {/* Header */}
           <div className="flex items-center justify-between border-b px-5 py-4 bg-stone-50/80">
             <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-[#c2410c]" />
+              <ShoppingBag className="w-5 h-5 text-[#d9480f]" />
               <h2 className="text-base font-bold text-stone-800">
                 Giỏ hàng của bạn{' '}
                 <span className="text-xs font-normal text-stone-500">
@@ -49,23 +49,23 @@ export function MiniCartDrawer() {
           </div>
 
           {/* Free shipping progress bar */}
-          <div className="border-b bg-amber-50/70 px-5 py-3 text-xs text-stone-700">
+          <div className="border-b border-stone-100 bg-stone-50 px-5 py-3 text-xs text-stone-700">
             <div className="flex items-center gap-2 mb-1.5 font-medium">
-              <Truck className="w-4 h-4 text-[#c2410c] shrink-0" />
+              <Truck className="w-4 h-4 text-[#d9480f] shrink-0" />
               {freeShipRemaining === 0 ? (
                 <span className="text-emerald-700 font-semibold">
-                  🎉 Chúc mừng! Đơn hàng được MIỄN PHÍ giao hàng toàn quốc!
+                  Chúc mừng! Đơn hàng được miễn phí giao hàng toàn quốc.
                 </span>
               ) : (
                 <span>
-                  Mua thêm <strong className="text-[#c2410c]">{formatVnd(freeShipRemaining)}</strong> để được{' '}
+                  Mua thêm <strong className="text-[#d9480f]">{formatVnd(freeShipRemaining)}</strong> để được{' '}
                   <strong>Freeship</strong> (đơn từ 500k)
                 </span>
               )}
             </div>
             <div className="h-1.5 w-full bg-stone-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#c2410c] rounded-full transition-all duration-500"
+                className="h-full bg-[#d9480f] rounded-full transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -81,7 +81,7 @@ export function MiniCartDrawer() {
                   Hãy thêm những chiếc laptop, linh kiện hoặc phụ kiện công nghệ ưng ý vào giỏ nhé!
                 </p>
                 <Button
-                  className="mt-5 text-xs bg-[#c2410c] text-white hover:bg-[#9a3412]"
+                  className="mt-5 text-xs bg-[#d9480f] text-white hover:bg-[#b23a08]"
                   onClick={() => {
                     closeDrawer();
                     nav('/');
@@ -97,11 +97,11 @@ export function MiniCartDrawer() {
                     <Art type={item.art} tint={item.tint} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-[13px] font-semibold text-stone-800 line-clamp-1 hover:text-[#c2410c]">
+                    <h3 className="text-[13px] font-semibold text-stone-800 line-clamp-1 hover:text-[#d9480f]">
                       {item.name}
                     </h3>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[13px] font-bold text-[#c2410c]">{formatVnd(item.price)}</span>
+                      <span className="text-[13px] font-bold text-[#d9480f]">{formatVnd(item.price)}</span>
                       {item.old > item.price && (
                         <span className="text-[11px] text-stone-400 line-through">{formatVnd(item.old)}</span>
                       )}
@@ -156,7 +156,7 @@ export function MiniCartDrawer() {
                 </div>
                 <div className="flex justify-between border-t border-stone-200 pt-2 text-sm">
                   <span className="font-bold text-stone-900">Tổng cộng:</span>
-                  <span className="font-bold text-[#c2410c] text-base">{formatVnd(subtotal + ship)}</span>
+                  <span className="font-bold text-[#d9480f] text-base">{formatVnd(subtotal + ship)}</span>
                 </div>
               </div>
 
@@ -172,7 +172,7 @@ export function MiniCartDrawer() {
                   Xem giỏ hàng
                 </Button>
                 <Button
-                  className="text-xs py-2.5 bg-[#c2410c] text-white hover:bg-[#9a3412] flex items-center justify-center gap-1.5 shadow-sm"
+                  className="text-xs py-2.5 bg-[#d9480f] text-white hover:bg-[#b23a08] flex items-center justify-center gap-1.5 shadow-sm"
                   onClick={() => {
                     closeDrawer();
                     nav('/checkout');

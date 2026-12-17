@@ -141,7 +141,7 @@ export function DashboardPage() {
           <p className="text-xs text-stone-500">Số liệu kinh doanh thời gian thực tại TechZone Computer</p>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <label className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 font-semibold text-stone-700 shadow-2xs">
+          <label className="flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 font-semibold text-stone-700 ">
             <Calendar className="w-3.5 h-3.5 text-stone-400" />
             <select
               value={period}
@@ -154,7 +154,7 @@ export function DashboardPage() {
               ))}
             </select>
           </label>
-          <span className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+          <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">
             <TrendingUp className="w-3.5 h-3.5" />
             Dữ liệu từ đơn hàng
           </span>
@@ -168,8 +168,8 @@ export function DashboardPage() {
             label: 'Doanh thu tích lũy',
             value: formatVnd(totalRevenue),
             sub: `${paidOrders.length} đơn không bị hủy`,
-            color: 'text-[#c2410c]',
-            bgIcon: 'bg-orange-100 text-[#c2410c]',
+            color: 'text-[#d9480f]',
+            bgIcon: 'bg-orange-100 text-[#d9480f]',
             icon: DollarSign,
           },
           {
@@ -201,15 +201,15 @@ export function DashboardPage() {
         ].map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.label} className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-3">
+            <div key={card.label} className="rounded-card border border-stone-200 bg-white p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold uppercase tracking-wider text-stone-500">{card.label}</p>
-                <div className={`w-8 h-8 rounded-xl ${card.bgIcon} flex items-center justify-center`}>
+                <div className={`w-8 h-8 rounded-lg ${card.bgIcon} flex items-center justify-center`}>
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <b className={`text-2xl font-black ${card.color}`}>
+                <b className={`text-2xl font-semibold ${card.color}`}>
                   {loading ? '...' : card.value}
                 </b>
                 <span className="text-[11px] text-stone-400 block mt-1">{card.sub}</span>
@@ -222,7 +222,7 @@ export function DashboardPage() {
       {/* Analytics Charts Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* 1. Revenue 7-day Bar Chart (8 cols) */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4 lg:col-span-8">
+        <div className="min-w-0 overflow-hidden rounded-card border border-stone-200 bg-white p-5 space-y-4 lg:col-span-8">
           <div className="flex items-center justify-between border-b border-stone-100 pb-3">
             <div>
               <h2 className="text-sm font-bold text-stone-900 uppercase tracking-tight">Xu hướng doanh thu {PERIOD_LABELS[period].toLowerCase()}</h2>
@@ -240,11 +240,11 @@ export function DashboardPage() {
             <div className="flex h-full items-end justify-between gap-2 sm:gap-4">
             {revenueTrend.map((item) => (
               <div key={item.day} className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-                <div className="pointer-events-none absolute bottom-7 z-10 opacity-0 transition-opacity group-hover:opacity-100 text-[10px] font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded shadow-xs whitespace-nowrap">
+                <div className="pointer-events-none absolute bottom-7 z-10 opacity-0 transition-opacity group-hover:opacity-100 text-[10px] font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded whitespace-nowrap">
                   {formatVnd(item.amount)}
                 </div>
                 <div
-                  className="w-full max-w-[42px] bg-gradient-to-t from-[#c2410c] to-[#ea580c] rounded-t-xl group-hover:from-orange-600 group-hover:to-amber-500 transition-all duration-300 shadow-sm"
+                  className="w-full max-w-[42px] rounded-t-md bg-brand transition-colors duration-300 group-hover:bg-brand-dark"
                   style={{ height: `${Math.max((item.amount / maxRevenue) * 100, item.amount > 0 ? 4 : 0)}%` }}
                 />
                 <span className="text-xs font-bold text-stone-600">{item.day}</span>
@@ -255,7 +255,7 @@ export function DashboardPage() {
         </div>
 
         {/* 2. Category Mix & Payment Breakdown (4 cols) */}
-        <div className="lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs space-y-4">
+        <div className="lg:col-span-4 rounded-card border border-stone-200 bg-white p-5 space-y-4">
           <div className="border-b border-stone-100 pb-3">
             <h2 className="text-sm font-bold text-stone-900 uppercase tracking-tight">Phương thức thanh toán</h2>
             <p className="text-xs text-stone-400">Tỷ trọng theo các đơn hợp lệ</p>
@@ -268,7 +268,7 @@ export function DashboardPage() {
                 <span className="font-bold">{onlinePaymentPct}%</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100">
-                <div className="h-full rounded-full bg-[#c2410c]" style={{ width: `${onlinePaymentPct}%` }} />
+                <div className="h-full rounded-full bg-[#d9480f]" style={{ width: `${onlinePaymentPct}%` }} />
               </div>
             </div>
             <div className="space-y-1">
@@ -289,11 +289,11 @@ export function DashboardPage() {
           <div className="pt-3 border-t border-stone-100 space-y-2">
             <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block">Kênh thanh toán</span>
             <div className="flex gap-2 text-xs">
-              <div className="flex-1 bg-stone-50 p-2.5 rounded-xl border border-stone-100">
+              <div className="flex-1 bg-stone-50 p-2.5 rounded-lg border border-stone-100">
                 <span className="text-stone-400 block text-[10px]">VNPay / Chuyển khoản</span>
-                <strong className="text-sm font-bold text-[#c2410c]">{onlinePaymentPct}%</strong>
+                <strong className="text-sm font-bold text-[#d9480f]">{onlinePaymentPct}%</strong>
               </div>
-              <div className="flex-1 bg-stone-50 p-2.5 rounded-xl border border-stone-100">
+              <div className="flex-1 bg-stone-50 p-2.5 rounded-lg border border-stone-100">
                 <span className="text-stone-400 block text-[10px]">Tiền mặt COD</span>
                 <strong className="text-sm font-bold text-stone-800">{codPaymentPct}%</strong>
               </div>
@@ -305,7 +305,7 @@ export function DashboardPage() {
       {/* Recent Orders & Low Stock */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Đơn hàng gần nhất */}
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
+        <div className="rounded-card border border-stone-200 bg-white p-5 ">
           <div className="flex items-center justify-between mb-3 border-b border-stone-100 pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-stone-800">Đơn hàng mới nhất</h2>
             <span className="text-xs text-stone-400">{periodOrders.length} tổng đơn</span>
@@ -318,7 +318,7 @@ export function DashboardPage() {
                   <p className="text-xs text-stone-500">{o.paymentMethod} · {new Date(o.createdAt).toLocaleDateString('vi-VN')}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-[#c2410c]">{formatVnd(o.total)}</p>
+                  <p className="font-bold text-[#d9480f]">{formatVnd(o.total)}</p>
                   <span className="text-[11px] px-2 py-0.5 rounded font-semibold bg-stone-100 text-stone-600">
                     {o.status}
                   </span>
@@ -329,7 +329,7 @@ export function DashboardPage() {
         </div>
 
         {/* Sản phẩm sắp hết hàng */}
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
+        <div className="rounded-card border border-stone-200 bg-white p-5 ">
           <div className="flex items-center justify-between mb-3 border-b border-stone-100 pb-3">
             <h2 className="text-sm font-bold uppercase tracking-wider text-stone-800">Cảnh báo nhập hàng</h2>
             <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">

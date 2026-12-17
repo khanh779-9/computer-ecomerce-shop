@@ -11,7 +11,58 @@ import { fetchProducts } from "../../../services/productService";
 import { useCart } from "../../../stores/cartStore";
 import { useToast } from "../../../stores/toastStore";
 import type { Product } from "../../../types";
-import { Laptop, Cpu, Monitor, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+
+interface ShelfProps {
+  title: string;
+  subtitle: string;
+  to: string;
+  products: Product[];
+  loading: boolean;
+  onView: (p: Product) => void;
+  onAdd: (p: Product) => void;
+  onQuickView: (p: Product) => void;
+}
+
+function ProductShelf({
+  title,
+  subtitle,
+  to,
+  products,
+  loading,
+  onView,
+  onAdd,
+  onQuickView,
+}: ShelfProps) {
+  return (
+    <section className="tz-section">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="tz-section-title">{title}</h2>
+          <p className="mt-0.5 text-xs text-stone-500">{subtitle}</p>
+        </div>
+        <Link to={to} className="tz-more-link shrink-0">
+          <span>Xem tất cả</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+        {loading
+          ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+          : products.map((p) => (
+              <ProductCard
+                key={p.id}
+                p={p}
+                onView={onView}
+                onAdd={onAdd}
+                onQuickView={onQuickView}
+              />
+            ))}
+      </div>
+    </section>
+  );
+}
 
 export function HomePage() {
   const nav = useNavigate();
@@ -20,9 +71,7 @@ export function HomePage() {
 
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(
-    null,
-  );
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -60,156 +109,52 @@ export function HomePage() {
     .filter((p) => p.cat === "PC Gaming" || p.cat === "Linh kiện PC")
     .slice(0, 4);
   const monitorsAndPeripherals = allProducts
-    .filter(
-      (p) => p.cat === "Màn hình" || p.cat === "Bàn phím" || p.cat === "Chuột",
-    )
+    .filter((p) => p.cat === "Màn hình" || p.cat === "Bàn phím" || p.cat === "Chuột")
     .slice(0, 4);
 
   return (
-    <div className="w-full pb-16 space-y-10">
-      {/* 1. HERO BANNERS & COMMITMENTS */}
+    <div className="w-full space-y-4 pb-12">
       <HeroBanners />
 
-      {/* 2. FLASH SALE GIỜ VÀNG (Real-time countdown, stock progress) */}
       <FlashSaleSection products={allProducts} />
 
-      {/* 3. VOUCHER CLAIM TICKETS */}
       <VoucherClaimSection />
 
-      {/* 4. SHOWCASE SHELF 1: LAPTOP GAMING & VĂN PHÒNG */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-100">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-100 text-[#c2410c]">
-              <Laptop className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-stone-900 uppercase tracking-tight">
-                Laptop Mới Nhất & Bán Chạy
-              </h2>
-              <p className="text-xs text-stone-400">
-                Laptop Gaming RTX 40 Series, MacBook, Laptop Ultrabook Mỏng Nhẹ
-              </p>
-            </div>
-          </div>
+      <ProductShelf
+        title="Laptop mới về"
+        subtitle="Laptop gaming RTX 40 series, MacBook và ultrabook mỏng nhẹ"
+        to="/products?category=Laptop"
+        products={laptops}
+        loading={loading}
+        onView={(x) => nav(`/products/${x.id}`)}
+        onAdd={handleAddToCart}
+        onQuickView={setQuickViewProduct}
+      />
 
-          <Link
-            to="/products?category=Laptop"
-            className="flex items-center gap-1 text-xs font-bold text-[#c2410c] hover:text-[#9a3412] transition"
-          >
-            <span>Xem tất cả Laptop</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
+      <ProductShelf
+        title="PC Gaming & linh kiện"
+        subtitle="Card đồ họa, CPU Intel & AMD, RAM, nguồn và vỏ case"
+        to="/products?category=Linh%20ki%E1%BB%87n%20PC"
+        products={pcAndParts}
+        loading={loading}
+        onView={(x) => nav(`/products/${x.id}`)}
+        onAdd={handleAddToCart}
+        onQuickView={setQuickViewProduct}
+      />
 
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))
-            : laptops.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  p={p}
-                  onView={(x) => nav(`/products/${x.id}`)}
-                  onAdd={handleAddToCart}
-                  onQuickView={(x) => setQuickViewProduct(x)}
-                />
-              ))}
-        </div>
-      </section>
+      <ProductShelf
+        title="Màn hình & thiết bị ngoại vi"
+        subtitle="Màn hình tần số quét cao, bàn phím cơ và chuột gaming"
+        to="/products?category=M%C3%A0n%20h%C3%ACnh"
+        products={monitorsAndPeripherals}
+        loading={loading}
+        onView={(x) => nav(`/products/${x.id}`)}
+        onAdd={handleAddToCart}
+        onQuickView={setQuickViewProduct}
+      />
 
-      {/* 5. SHOWCASE SHELF 2: PC GAMING & LINH KIỆN MÁY TÍNH */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-100">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-              <Cpu className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-stone-900 uppercase tracking-tight">
-                PC Gaming & Linh Kiện Phần Cứng
-              </h2>
-              <p className="text-xs text-stone-400">
-                Card màn hình VGA, CPU Intel & AMD, RAM Fury, Nguồn máy tính
-              </p>
-            </div>
-          </div>
-
-          <Link
-            to="/products?category=Linh%20ki%E1%BB%87n%20PC"
-            className="flex items-center gap-1 text-xs font-bold text-[#c2410c] hover:text-[#9a3412] transition"
-          >
-            <span>Xem tất cả Linh kiện</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))
-            : pcAndParts.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  p={p}
-                  onView={(x) => nav(`/products/${x.id}`)}
-                  onAdd={handleAddToCart}
-                  onQuickView={(x) => setQuickViewProduct(x)}
-                />
-              ))}
-        </div>
-      </section>
-
-      {/* 6. SHOWCASE SHELF 3: MÀN HÌNH & THIẾT BỊ NGOẠI VI */}
-      <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-100">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
-              <Monitor className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-stone-900 uppercase tracking-tight">
-                Màn Hình Đồ Họa, Gaming & Phụ Kiện
-              </h2>
-              <p className="text-xs text-stone-400">
-                Màn hình tần số quét cao, bàn phím cơ quang học, chuột gaming
-                eSports
-              </p>
-            </div>
-          </div>
-
-          <Link
-            to="/products?category=M%C3%A0n%20h%C3%ACnh"
-            className="flex items-center gap-1 text-xs font-bold text-[#c2410c] hover:text-[#9a3412] transition"
-          >
-            <span>Xem tất cả Màn hình & Phụ kiện</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          {loading
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))
-            : monitorsAndPeripherals.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  p={p}
-                  onView={(x) => nav(`/products/${x.id}`)}
-                  onAdd={handleAddToCart}
-                  onQuickView={(x) => setQuickViewProduct(x)}
-                />
-              ))}
-        </div>
-      </section>
-
-      {/* 7. BRAND SHOWCASE (ASUS, Dell, MSI, Apple, Gigabyte...) */}
       <BrandShowcase onSelectBrand={handleSelectBrand} />
 
-      {/* Quick View Modal */}
       <QuickViewModal
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}

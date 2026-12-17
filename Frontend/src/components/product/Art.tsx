@@ -17,7 +17,7 @@ export function Art({ type = "laptop", tint: _tint, src, alt, className }: ArtPr
     <img
       src={imgSrc}
       alt={alt || `${type} image`}
-      className={className || "h-full w-full object-contain filter drop-shadow-xs transition-transform duration-300"}
+      className={className || "h-full w-full object-contain filter drop-transition-transform duration-300"}
       loading="lazy"
       onError={(e) => {
         const target = e.currentTarget;

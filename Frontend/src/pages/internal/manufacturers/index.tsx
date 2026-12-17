@@ -124,7 +124,7 @@ export default function ManufacturersPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#c2410c]"><Warehouse className="h-5 w-5" /></div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-[#d9480f]"><Warehouse className="h-5 w-5" /></div>
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Nhà sản xuất</h1>
             <p className="text-xs text-stone-500">Quản lý nhà sản xuất và thông tin nguồn hàng</p>
@@ -132,20 +132,20 @@ export default function ManufacturersPage() {
         </div>
         <button
           onClick={() => openModal()}
-          className="flex items-center gap-1.5 rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] transition"
+          className="flex items-center gap-1.5 rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] transition"
         >
           <Plus className="h-4 w-4" /> Thêm nhà sản xuất
         </button>
       </div>
 
-      <div className="rounded-2xl border border-stone-200 bg-white shadow-xs">
+      <div className="rounded-card border border-stone-200 bg-white ">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
           <h2 className="text-sm font-bold text-stone-900">Danh sách nhà sản xuất ({manufacturers.length})</h2>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm nhà sản xuất..."
-            className="w-48 rounded-lg border border-stone-300 px-3 py-1.5 text-xs focus:border-[#c2410c] focus:outline-none"
+            className="w-48 rounded-lg border border-stone-300 px-3 py-1.5 text-xs focus:border-[#d9480f] focus:outline-none"
           />
         </div>
         {loading ? (
@@ -205,7 +205,7 @@ export default function ManufacturersPage() {
                         </button>
                         <button
                           onClick={() => openModal(m)}
-                          className="rounded p-1.5 text-stone-500 hover:bg-orange-50 hover:text-[#c2410c]"
+                          className="rounded p-1.5 text-stone-500 hover:bg-orange-50 hover:text-[#d9480f]"
                           aria-label={`Sửa ${m.name}`}
                           title="Sửa nhà sản xuất"
                         >
@@ -296,7 +296,7 @@ export default function ManufacturersPage() {
                   type="checkbox"
                   checked={form.isActive ?? true}
                   onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                  className="h-4 w-4 rounded border-stone-300 accent-[#c2410c]"
+                  className="h-4 w-4 rounded border-stone-300 accent-[#d9480f]"
                 />
                 Nhà sản xuất đang hoạt động
               </label>
@@ -311,7 +311,7 @@ export default function ManufacturersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] disabled:opacity-60"
+                  className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] disabled:opacity-60"
                 >
                   {saving ? 'Đang lưu...' : 'Lưu nhà sản xuất'}
                 </button>

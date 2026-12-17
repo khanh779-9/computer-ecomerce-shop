@@ -71,7 +71,7 @@ export function WishlistPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
               Danh sách sản phẩm yêu thích
             </h1>
             <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-rose-100 px-2 text-xs font-bold text-rose-700">
@@ -88,7 +88,7 @@ export function WishlistPage() {
             <Button
               variant="outline"
               onClick={clear}
-              className="py-2 px-3 text-xs font-medium text-stone-600 hover:text-rose-600 border-stone-200 hover:border-rose-200 flex items-center gap-1.5 rounded-xl transition"
+              className="py-2 px-3 text-xs font-medium text-stone-600 hover:text-rose-600 border-stone-200 hover:border-rose-200 flex items-center gap-1.5 rounded-lg transition"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Xóa toàn bộ</span>
@@ -97,7 +97,7 @@ export function WishlistPage() {
             <Button
               variant="solid"
               onClick={handleAddAllToCart}
-              className="py-2 px-4 text-xs font-bold flex items-center gap-1.5 shadow-sm rounded-xl"
+              className="py-2 px-4 text-xs font-bold flex items-center gap-1.5 shadow-sm rounded-lg"
             >
               <ShoppingCart className="w-3.5 h-3.5" />
               <span>Thêm tất cả vào giỏ ({filteredItems.length})</span>
@@ -108,8 +108,8 @@ export function WishlistPage() {
 
       {items.length === 0 ? (
         /* Empty State */
-        <div className="rounded-2xl border border-stone-200 bg-white py-16 px-6 text-center shadow-xs">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 mb-4">
+        <div className="rounded-card border border-stone-200 bg-white py-16 px-6 text-center ">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-card bg-rose-50 text-rose-500 mb-4">
             <Heart className="w-8 h-8" />
           </div>
           <h2 className="text-lg font-bold text-stone-900">
@@ -121,7 +121,7 @@ export function WishlistPage() {
           <div className="mt-6 flex justify-center">
             <Button
               onClick={() => nav('/products')}
-              className="bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-sm flex items-center gap-2"
+              className="bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-lg shadow-sm flex items-center gap-2"
             >
               <span>Khám phá sản phẩm ngay</span>
               <ArrowRight className="w-4 h-4" />
@@ -132,7 +132,7 @@ export function WishlistPage() {
         /* Wishlist Content with Simplified Table */
         <div className="space-y-4">
           {/* Controls: Search & Category Filter */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-3 shadow-2xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white p-3 ">
             {/* Search Input */}
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
@@ -141,7 +141,7 @@ export function WishlistPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm nhanh theo tên sản phẩm, mã SKU..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-stone-200 text-xs focus:outline-none focus:border-[#c2410c] focus:ring-1 focus:ring-[#c2410c]"
+                className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-stone-200 text-xs focus:outline-none focus:border-[#d9480f] focus:ring-1 focus:ring-[#d9480f]"
               />
             </div>
 
@@ -164,7 +164,7 @@ export function WishlistPage() {
           </div>
 
           {/* Table Container */}
-          <div className="rounded-2xl border border-stone-200 bg-white shadow-xs overflow-hidden">
+          <div className="rounded-card border border-stone-200 bg-white overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[700px]">
                 {/* Table Header */}
@@ -204,7 +204,7 @@ export function WishlistPage() {
                               {/* Artwork Thumbnail */}
                               <div
                                 onClick={() => nav(`/products/${p.id}`)}
-                                className="h-14 w-14 shrink-0 rounded-xl bg-stone-50 p-2 border border-stone-200/80 flex items-center justify-center cursor-pointer group-hover:scale-105 transition-transform"
+                                className="h-14 w-14 shrink-0 rounded-lg bg-stone-50 p-2 border border-stone-200/80 flex items-center justify-center cursor-pointer group-hover:scale-105 transition-transform"
                               >
                                 <Art type={p.art} tint={p.tint} />
                               </div>
@@ -213,7 +213,7 @@ export function WishlistPage() {
                               <div className="space-y-0.5">
                                 <Link
                                   to={`/products/${p.id}`}
-                                  className="font-bold text-xs sm:text-[13px] text-stone-900 hover:text-[#c2410c] transition-colors line-clamp-2 leading-snug block max-w-md"
+                                  className="font-bold text-xs sm:text-[13px] text-stone-900 hover:text-[#d9480f] transition-colors line-clamp-2 leading-snug block max-w-md"
                                   title={p.name}
                                 >
                                   {p.name}
@@ -236,7 +236,7 @@ export function WishlistPage() {
                           {/* Col 3: Pricing & Savings */}
                           <td className="py-3.5 px-3 whitespace-nowrap">
                             <div className="space-y-0.5">
-                              <span className="text-sm font-black text-[#dc2626]">
+                              <span className="text-sm font-semibold text-[#dc2626]">
                                 {formatVnd(p.price)}
                               </span>
                               {p.old > p.price && (
@@ -270,7 +270,7 @@ export function WishlistPage() {
                             <div className="flex items-center justify-end gap-1.5">
                               <Button
                                 onClick={() => handleAddToCart(p)}
-                                className="py-1.5 px-3 bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition"
+                                className="py-1.5 px-3 bg-[#d9480f] hover:bg-[#d9480f] text-white font-bold text-xs rounded-lg flex items-center gap-1.5 transition"
                                 title="Thêm sản phẩm này vào giỏ hàng"
                               >
                                 <ShoppingCart className="w-3.5 h-3.5" />
@@ -279,7 +279,7 @@ export function WishlistPage() {
 
                               <button
                                 onClick={() => nav(`/products/${p.id}`)}
-                                className="p-1.5 rounded-xl border border-stone-200 text-stone-500 hover:text-stone-900 hover:border-stone-400 bg-white transition"
+                                className="p-1.5 rounded-lg border border-stone-200 text-stone-500 hover:text-stone-900 hover:border-stone-400 bg-white transition"
                                 title="Xem chi tiết sản phẩm"
                                 aria-label="Xem chi tiết"
                               >
@@ -288,7 +288,7 @@ export function WishlistPage() {
 
                               <button
                                 onClick={() => remove(p.id)}
-                                className="p-1.5 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 bg-white transition"
+                                className="p-1.5 rounded-lg border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 bg-white transition"
                                 title="Gỡ khỏi danh sách yêu thích"
                                 aria-label="Gỡ khỏi danh sách yêu thích"
                               >

@@ -105,7 +105,7 @@ export function SmartSearch() {
             }
           }}
           placeholder="Tìm laptop, PC, linh kiện..."
-          className="w-full rounded-full border border-stone-300 bg-stone-50/80 py-2 pl-9 sm:pl-10 pr-9 text-xs sm:text-sm text-stone-800 placeholder-stone-400 transition focus:border-[#c2410c] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#c2410c]/20 shadow-sm"
+          className="w-full rounded-full border border-stone-300 bg-stone-50/80 py-2 pl-9 sm:pl-10 pr-9 text-xs sm:text-sm text-stone-800 placeholder-stone-400 transition focus:border-[#d9480f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#d9480f]/20 shadow-sm"
         />
         {searchQuery ? (
           <button
@@ -125,13 +125,13 @@ export function SmartSearch() {
 
       {/* Autocomplete Dropdown */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-xl shadow-xl border border-stone-200 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-lg shadow-xl border border-stone-200 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
           {searchQuery.trim().length >= 2 ? (
             <div>
               <div className="px-4 py-2 bg-stone-50 border-b flex justify-between items-center text-[11px] font-medium text-stone-500 uppercase tracking-wider">
                 <span>Gợi ý sản phẩm phù hợp</span>
                 {loading && (
-                  <span className="text-[#c2410c] normal-case">
+                  <span className="text-[#d9480f] normal-case">
                     Đang tìm...
                   </span>
                 )}
@@ -161,7 +161,7 @@ export function SmartSearch() {
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-xs font-bold text-[#c2410c]">
+                        <p className="text-xs font-bold text-[#d9480f]">
                           {formatVnd(p.price)}
                         </p>
                         {p.old > p.price && (
@@ -177,7 +177,7 @@ export function SmartSearch() {
 
               <div
                 onClick={() => handleSearchSubmit()}
-                className="border-t bg-stone-50 px-4 py-2.5 text-xs text-stone-700 hover:text-[#c2410c] flex items-center justify-between cursor-pointer font-medium hover:bg-stone-100 transition"
+                className="border-t bg-stone-50 px-4 py-2.5 text-xs text-stone-700 hover:text-[#d9480f] flex items-center justify-between cursor-pointer font-medium hover:bg-stone-100 transition"
               >
                 <span>Xem tất cả kết quả cho &quot;{searchQuery}&quot;</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export function SmartSearch() {
           ) : (
             <div className="p-4">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 mb-2.5">
-                <TrendingUp className="w-3.5 h-3.5 text-[#c2410c]" />
+                <TrendingUp className="w-3.5 h-3.5 text-[#d9480f]" />
                 <span>Từ khóa tìm kiếm phổ biến</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -194,7 +194,7 @@ export function SmartSearch() {
                   <button
                     key={kw}
                     onClick={() => handleSearchSubmit(kw)}
-                    className="px-2.5 py-1 rounded-full text-xs bg-stone-100 text-stone-700 hover:bg-[#c2410c]/10 hover:text-[#c2410c] transition border border-stone-200"
+                    className="px-2.5 py-1 rounded-full text-xs bg-stone-100 text-stone-700 hover:bg-[#d9480f]/10 hover:text-[#d9480f] transition border border-stone-200"
                   >
                     {kw}
                   </button>

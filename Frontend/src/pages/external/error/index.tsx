@@ -38,14 +38,14 @@ export function ErrorPage({ code = '404', title, message }: ErrorPageProps) {
   const displayDesc = message || config.desc;
 
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-gradient-to-b from-stone-50/50 to-stone-100/40">
+    <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-canvas">
       <div className="max-w-md w-full text-center">
         {/* Visual Badge / Icon */}
         <div className="relative inline-flex items-center justify-center mb-6">
-          <div className="w-24 h-24 rounded-2xl bg-orange-50 border border-orange-200/70 flex items-center justify-center text-[#c2410c] shadow-sm">
+          <div className="w-24 h-24 rounded-card bg-orange-50 border border-orange-200/70 flex items-center justify-center text-[#d9480f] shadow-sm">
             <IconComponent className="w-12 h-12 stroke-[1.6]" />
           </div>
-          <span className="absolute -bottom-2.5 px-3 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-[#c2410c] text-white shadow-sm">
+          <span className="absolute -bottom-2.5 px-3 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-[#d9480f] text-white shadow-sm">
             {code}
           </span>
         </div>
@@ -94,15 +94,15 @@ export function ErrorPage({ code = '404', title, message }: ErrorPageProps) {
 
         {/* Helpful links */}
         <div className="mt-10 pt-6 border-t border-stone-200 text-xs text-stone-500 flex items-center justify-center gap-4">
-          <Link to="/products" className="hover:text-[#c2410c] transition-colors underline-offset-4 hover:underline">
+          <Link to="/products" className="hover:text-[#d9480f] transition-colors underline-offset-4 hover:underline">
             Sản phẩm
           </Link>
           <span>•</span>
-          <Link to="/build-pc" className="hover:text-[#c2410c] transition-colors underline-offset-4 hover:underline">
+          <Link to="/build-pc" className="hover:text-[#d9480f] transition-colors underline-offset-4 hover:underline">
             Xây dựng PC
           </Link>
           <span>•</span>
-          <Link to="/support" className="hover:text-[#c2410c] transition-colors underline-offset-4 hover:underline">
+          <Link to="/support" className="hover:text-[#d9480f] transition-colors underline-offset-4 hover:underline">
             Trung tâm hỗ trợ
           </Link>
         </div>

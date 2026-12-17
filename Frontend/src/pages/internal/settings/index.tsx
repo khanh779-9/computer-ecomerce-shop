@@ -70,7 +70,7 @@ export default function SettingsPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#c2410c]"><ShieldCheck className="h-5 w-5" /></div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-[#d9480f]"><ShieldCheck className="h-5 w-5" /></div>
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Settings</h1>
             <p className="text-xs text-stone-500">Chính sách vận hành và cấu hình hệ thống — lưu ở bảng system_settings</p>
@@ -84,7 +84,7 @@ export default function SettingsPage() {
         </button>
       </div>
 
-      <div className="rounded-2xl border border-stone-200 bg-white shadow-xs">
+      <div className="rounded-card border border-stone-200 bg-white ">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
           <h2 className="text-sm font-bold text-stone-900">Cấu hình hệ thống ({settings.length})</h2>
           <span className="text-xs text-stone-400">Chỉnh giá trị rồi bấm lưu cho từng dòng</span>
@@ -120,7 +120,7 @@ export default function SettingsPage() {
                     <select
                       value={drafts[s.key] ?? s.value}
                       onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value })}
-                      className="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs text-stone-700 focus:border-[#c2410c] focus:outline-none"
+                      className="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-xs text-stone-700 focus:border-[#d9480f] focus:outline-none"
                     >
                       <option value="true">true</option>
                       <option value="false">false</option>
@@ -130,14 +130,14 @@ export default function SettingsPage() {
                       type={s.valueType === 'NUMBER' ? 'number' : 'text'}
                       value={drafts[s.key] ?? s.value}
                       onChange={(e) => setDrafts({ ...drafts, [s.key]: e.target.value })}
-                      className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-[#c2410c] focus:outline-none"
+                      className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-[#d9480f] focus:outline-none"
                     />
                   )}
                 </div>
                 <button
                   onClick={() => handleSave(s)}
                   disabled={savingKey === s.key || drafts[s.key] === s.value}
-                  className="flex items-center gap-1.5 rounded bg-[#c2410c] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#ea580c] transition disabled:opacity-40 disabled:hover:bg-[#c2410c]"
+                  className="flex items-center gap-1.5 rounded bg-[#d9480f] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#d9480f] transition disabled:opacity-40 disabled:hover:bg-[#d9480f]"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savingKey === s.key ? 'Đang lưu...' : 'Lưu'}

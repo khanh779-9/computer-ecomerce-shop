@@ -234,11 +234,11 @@ export function PcBuilderPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-orange-100 text-[#c2410c]">
+            <div className="p-2 rounded-lg bg-orange-100 text-[#d9480f]">
               <Cpu className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-stone-900">
+              <h1 className="text-xl sm:text-2xl font-semibold text-stone-900">
                 Xây Dựng Cấu Hình PC (Smart PC Builder)
               </h1>
               <p className="text-xs text-stone-500 mt-0.5">
@@ -281,29 +281,29 @@ export function PcBuilderPage() {
       </div>
 
       {/* Preset Recommendations Strip */}
-      <div className="mt-4 p-3.5 rounded-2xl border border-stone-200 bg-white shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 p-3.5 rounded-card border border-stone-200 bg-white flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#c2410c]" />
+          <Sparkles className="w-4 h-4 text-[#d9480f]" />
           <span className="text-xs font-bold text-stone-900">Gợi ý cấu hình dựng sẵn:</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => applyPreset('esports')}
-            className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-orange-300 text-xs font-semibold text-stone-700 hover:text-[#c2410c] transition"
+            className="px-3 py-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-orange-300 text-xs font-semibold text-stone-700 hover:text-[#d9480f] transition"
           >
             🎮 eSports Phổ Thông (~18tr)
           </button>
           <button
             onClick={() => applyPreset('workstation')}
-            className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-orange-300 text-xs font-semibold text-stone-700 hover:text-[#c2410c] transition"
+            className="px-3 py-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-orange-300 text-xs font-semibold text-stone-700 hover:text-[#d9480f] transition"
           >
-            🎨 Đồ Họa & Gaming 2K (i7 + 4070)
+            Đồ họa & Gaming 2K (i7 + 4070)
           </button>
           <button
             onClick={() => applyPreset('amd')}
-            className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-orange-300 text-xs font-semibold text-stone-700 hover:text-[#c2410c] transition"
+            className="px-3 py-1.5 rounded-lg border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-orange-300 text-xs font-semibold text-stone-700 hover:text-[#d9480f] transition"
           >
-            ⚡ Siêu Tốc AMD (Ryzen 7 7800X3D)
+            Siêu tốc AMD (Ryzen 7 7800X3D)
           </button>
         </div>
       </div>
@@ -312,7 +312,7 @@ export function PcBuilderPage() {
       {chosenCount > 0 && (
         <div className="mt-4 space-y-2">
           <div
-            className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            className={`p-4 rounded-card border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
               !compatibilityReport.isCompatible
                 ? 'bg-rose-50 border-rose-200 text-rose-900'
                 : compatibilityReport.issues.some((i) => i.type === 'warning')
@@ -322,7 +322,7 @@ export function PcBuilderPage() {
           >
             <div className="flex items-center gap-3">
               <div
-                className={`p-2 rounded-xl shrink-0 ${
+                className={`p-2 rounded-lg shrink-0 ${
                   !compatibilityReport.isCompatible
                     ? 'bg-rose-100 text-rose-600'
                     : compatibilityReport.issues.some((i) => i.type === 'warning')
@@ -355,13 +355,13 @@ export function PcBuilderPage() {
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-              <div className="px-3 py-1.5 rounded-xl bg-white/80 border border-stone-200/60 shadow-xs text-xs">
+              <div className="px-3 py-1.5 rounded-lg bg-white/80 border border-stone-200/60 text-xs">
                 <span className="text-stone-500">TDP dự tính: </span>
                 <strong className="font-bold text-stone-900">{compatibilityReport.estimatedTdp}W</strong>
               </div>
-              <div className="px-3 py-1.5 rounded-xl bg-white/80 border border-stone-200/60 shadow-xs text-xs">
+              <div className="px-3 py-1.5 rounded-lg bg-white/80 border border-stone-200/60 text-xs">
                 <span className="text-stone-500">Nguồn khuyến nghị: </span>
-                <strong className="font-bold text-[#c2410c]">&ge; {compatibilityReport.recommendedPsuWatt}W</strong>
+                <strong className="font-bold text-[#d9480f]">&ge; {compatibilityReport.recommendedPsuWatt}W</strong>
               </div>
             </div>
           </div>
@@ -369,7 +369,7 @@ export function PcBuilderPage() {
           {compatibilityReport.issues.map((issue, idx) => (
             <div
               key={idx}
-              className={`p-3 rounded-xl border text-xs flex items-start gap-2.5 ${
+              className={`p-3 rounded-lg border text-xs flex items-start gap-2.5 ${
                 issue.type === 'error'
                   ? 'bg-rose-50/60 border-rose-200 text-rose-800'
                   : issue.type === 'warning'
@@ -403,11 +403,11 @@ export function PcBuilderPage() {
             return (
               <div
                 key={slot.key}
-                className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition hover:border-orange-200"
+                className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition hover:border-orange-200"
               >
                 <div className="flex items-center gap-3.5 min-w-[200px]">
-                  <div className="w-10 h-10 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5 text-[#c2410c]" />
+                  <div className="w-10 h-10 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5 text-[#d9480f]" />
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
@@ -427,7 +427,7 @@ export function PcBuilderPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-stone-800 truncate">{currentItem.name}</p>
-                        <p className="text-[11px] font-black text-[#c2410c]">{formatVnd(currentItem.price)}</p>
+                        <p className="text-[11px] font-semibold text-[#d9480f]">{formatVnd(currentItem.price)}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <button
@@ -448,7 +448,7 @@ export function PcBuilderPage() {
                   ) : (
                     <button
                       onClick={() => setModalSlot(slot)}
-                      className="w-full py-2.5 px-3 rounded-lg border-2 border-dashed border-stone-300 hover:border-[#c2410c] bg-stone-50/50 hover:bg-orange-50/30 text-xs font-bold text-stone-600 hover:text-[#c2410c] transition flex items-center justify-center gap-2"
+                      className="w-full py-2.5 px-3 rounded-lg border-2 border-dashed border-stone-300 hover:border-[#d9480f] bg-stone-50/50 hover:bg-orange-50/30 text-xs font-bold text-stone-600 hover:text-[#d9480f] transition flex items-center justify-center gap-2"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Chọn {slot.name}</span>
@@ -461,10 +461,10 @@ export function PcBuilderPage() {
         </div>
 
         <aside className="lg:col-span-4 sticky top-24 space-y-4">
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-4">
+          <div className="rounded-card border border-stone-200 bg-white p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-              <h2 className="text-base font-black text-stone-900">Cấu hình dự tính</h2>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#c2410c]">
+              <h2 className="text-base font-semibold text-stone-900">Cấu hình dự tính</h2>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#d9480f]">
                 {chosenCount} / {PC_PARTS.length} món
               </span>
             </div>
@@ -494,7 +494,7 @@ export function PcBuilderPage() {
               </div>
               <div className="flex justify-between text-stone-600">
                 <span>Nguồn khuyến nghị:</span>
-                <span className="font-bold text-[#c2410c]">&ge; {compatibilityReport.recommendedPsuWatt}W</span>
+                <span className="font-bold text-[#d9480f]">&ge; {compatibilityReport.recommendedPsuWatt}W</span>
               </div>
               <div className="flex justify-between text-stone-600">
                 <span>Công lắp ráp & cài đặt:</span>
@@ -504,16 +504,16 @@ export function PcBuilderPage() {
                 <span>Bảo hành phần cứng:</span>
                 <span className="font-semibold text-stone-800">36 tháng chính hãng</span>
               </div>
-              <div className="flex justify-between text-base font-black text-stone-900 border-t border-stone-200 pt-3">
+              <div className="flex justify-between text-base font-semibold text-stone-900 border-t border-stone-200 pt-3">
                 <span>Tổng chi phí:</span>
-                <span className="text-xl font-black text-[#c2410c]">{formatVnd(totalPrice)}</span>
+                <span className="text-xl font-semibold text-[#d9480f]">{formatVnd(totalPrice)}</span>
               </div>
             </div>
 
             <Button
               onClick={handleAddAllToCart}
               disabled={chosenCount === 0}
-              className="w-full py-3.5 bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md flex items-center justify-center gap-2"
             >
               <ShoppingCart className="w-4 h-4" />
               <span>Thêm tất cả vào giỏ hàng</span>
@@ -530,10 +530,10 @@ export function PcBuilderPage() {
           />
 
           <div className="flex min-h-full items-center justify-center p-4">
-            <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="relative w-full max-w-2xl bg-white rounded-card shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
               <div className="flex items-center justify-between border-b px-5 py-4 bg-stone-50">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-orange-100 text-[#c2410c]">
+                  <div className="p-1.5 rounded-lg bg-orange-100 text-[#d9480f]">
                     <modalSlot.icon className="w-5 h-5" />
                   </div>
                   <div>
@@ -557,7 +557,7 @@ export function PcBuilderPage() {
                     placeholder={`Tìm kiếm tên linh kiện ${modalSlot.name}...`}
                     value={partSearch}
                     onChange={(e) => setPartSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#c2410c] border-stone-300 bg-white"
+                    className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#d9480f] border-stone-300 bg-white"
                   />
                 </div>
               </div>
@@ -579,12 +579,12 @@ export function PcBuilderPage() {
                         <Art type={prod.art} tint={prod.tint} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <span className="text-[10px] font-bold uppercase text-[#c2410c] bg-orange-50 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-bold uppercase text-[#d9480f] bg-orange-50 px-1.5 py-0.5 rounded">
                           {prod.brand}
                         </span>
                         <h4 className="text-xs font-bold text-stone-800 truncate mt-1">{prod.name}</h4>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-xs font-black text-[#c2410c]">{formatVnd(prod.price)}</span>
+                          <span className="text-xs font-semibold text-[#d9480f]">{formatVnd(prod.price)}</span>
                           {prod.old > prod.price && (
                             <span className="text-[10px] text-stone-400 line-through">{formatVnd(prod.old)}</span>
                           )}
@@ -592,7 +592,7 @@ export function PcBuilderPage() {
                       </div>
                       <Button
                         onClick={() => handleSelectProduct(modalSlot.key, prod)}
-                        className="bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs px-3 py-1.5 font-bold shrink-0"
+                        className="bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs px-3 py-1.5 font-bold shrink-0"
                       >
                         Chọn
                       </Button>

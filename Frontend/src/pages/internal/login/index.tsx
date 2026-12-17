@@ -46,10 +46,10 @@ export function InternalLoginPage() {
     <main className="min-h-screen bg-stone-100 px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-md">
         <div className="mb-6 text-center">
-          <Link to="/" className="text-sm font-semibold text-stone-500 hover:text-[#c2410c]">
+          <Link to="/" className="text-sm font-semibold text-stone-500 hover:text-[#d9480f]">
             TechZone Computer
           </Link>
-          <div className="mx-auto mt-5 flex h-12 w-12 items-center justify-center rounded-xl bg-stone-900 text-white">
+          <div className="mx-auto mt-5 flex h-12 w-12 items-center justify-center rounded-lg bg-stone-900 text-white">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-xl font-bold text-stone-900">Đăng nhập trang nội bộ</h1>
@@ -58,7 +58,7 @@ export function InternalLoginPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+        <form onSubmit={handleSubmit} className="rounded-card border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="space-y-4">
             <label className="block">
               <span className="mb-1.5 block text-xs font-semibold text-stone-700">Email công việc</span>
@@ -70,7 +70,7 @@ export function InternalLoginPage() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="ten@techzone.vn"
-                  className="w-full rounded-lg border border-stone-300 py-2.5 pl-9 pr-3 text-sm focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 py-2.5 pl-9 pr-3 text-sm focus:border-[#d9480f] focus:outline-none"
                 />
               </span>
             </label>
@@ -85,7 +85,7 @@ export function InternalLoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Tối thiểu 6 ký tự"
-                  className="w-full rounded-lg border border-stone-300 py-2.5 pl-9 pr-3 text-sm focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 py-2.5 pl-9 pr-3 text-sm focus:border-[#d9480f] focus:outline-none"
                 />
               </span>
             </label>
@@ -94,13 +94,13 @@ export function InternalLoginPage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="mt-6 w-full rounded-lg bg-[#c2410c] py-2.5 text-sm font-bold text-white hover:bg-[#9a3412] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-6 w-full rounded-lg bg-[#d9480f] py-2.5 text-sm font-bold text-white hover:bg-[#b23a08] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Đang kiểm tra...' : 'Đăng nhập nội bộ'}
           </Button>
 
           <div className="mt-5 border-t border-stone-100 pt-4 text-center">
-            <Link to="/" className="text-xs font-semibold text-stone-500 hover:text-[#c2410c]">
+            <Link to="/" className="text-xs font-semibold text-stone-500 hover:text-[#d9480f]">
               Quay lại trang mua hàng
             </Link>
           </div>

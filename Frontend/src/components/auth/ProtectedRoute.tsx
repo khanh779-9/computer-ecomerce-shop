@@ -17,7 +17,7 @@ export function ProtectedRoute({ requiredRole = 'ADMIN' }: ProtectedRouteProps) 
   if (requiredRole === 'ADMIN' && user.role !== 'ADMIN') {
     return (
       <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-red-200 shadow-xl text-center">
+        <div className="max-w-md w-full bg-white rounded-card p-8 border border-red-200 shadow-xl text-center">
           <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center text-red-600">
             <ShieldAlert className="w-8 h-8" />
           </div>
@@ -36,7 +36,7 @@ export function ProtectedRoute({ requiredRole = 'ADMIN' }: ProtectedRouteProps) 
             </Button>
             <Link
               to="/internal/login"
-              className="inline-flex items-center justify-center rounded-lg bg-[#c2410c] px-4 py-2 text-xs font-bold text-white hover:bg-[#9a3412]"
+              className="inline-flex items-center justify-center rounded-lg bg-[#d9480f] px-4 py-2 text-xs font-bold text-white hover:bg-[#b23a08]"
             >
               <LogIn className="w-4 h-4 mr-1.5" />
               Đăng nhập tài khoản nội bộ

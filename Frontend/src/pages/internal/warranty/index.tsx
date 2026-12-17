@@ -195,7 +195,7 @@ export function AdminWarrantyPage() {
         </div>
         <button
           onClick={() => setShowRegisterModal(true)}
-          className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] transition"
+          className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] transition"
         >
           + Đăng ký serial / bảo hành
         </button>
@@ -209,21 +209,21 @@ export function AdminWarrantyPage() {
           { label: 'Đang sửa chữa (RMA)', value: rows.filter((r) => r.status === 'IN_REPAIR').length, icon: Wrench, tint: 'bg-amber-100 text-amber-800' },
           { label: 'Sẵn sàng trả khách', value: rows.filter((r) => r.status === 'READY_FOR_PICKUP').length, icon: Package, tint: 'bg-blue-100 text-blue-800' },
         ].map((card) => (
-          <div key={card.label} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+          <div key={card.label} className="rounded-card border border-stone-200 bg-white p-4 ">
             <div className="flex items-center justify-between">
               <span className="text-xs text-stone-500">{card.label}</span>
               <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.tint}`}>
                 <card.icon className="h-4 w-4" />
               </span>
             </div>
-            <strong className="mt-2 block text-2xl font-black text-stone-900">{card.value}</strong>
+            <strong className="mt-2 block text-2xl font-semibold text-stone-900">{card.value}</strong>
           </div>
         ))}
       </div>
 
       {/* Claims needing action */}
       {withClaims.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
+        <div className="mt-6 rounded-card border border-amber-200 bg-amber-50/40 p-4">
           <div className="flex items-center gap-2 border-b border-amber-200/60 pb-2">
             <Clock className="h-4 w-4 text-amber-700" />
             <h2 className="text-sm font-bold text-stone-900">
@@ -234,7 +234,7 @@ export function AdminWarrantyPage() {
             {withClaims.map((r) => (
               <div
                 key={r.serialId}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-200/60 bg-white p-3 text-xs"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-amber-200/60 bg-white p-3 text-xs"
               >
                 <div className="min-w-0">
                   <span className="font-mono font-bold text-stone-900">{r.rmaCode}</span>
@@ -249,7 +249,7 @@ export function AdminWarrantyPage() {
                   <select
                     value={r.claimStatus || 'RECEIVED'}
                     onChange={(e) => handleClaimStatusChange(r, e.target.value)}
-                    className="rounded-lg border bg-white px-2 py-1 text-xs text-stone-700 shadow-2xs"
+                    className="rounded-lg border bg-white px-2 py-1 text-xs text-stone-700 "
                   >
                     {CLAIM_STATUSES.map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -260,7 +260,7 @@ export function AdminWarrantyPage() {
                       setSelectedRow(r);
                       setNewEvent({ title: '', description: '', completed: false });
                     }}
-                    className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-semibold text-stone-700 hover:border-[#c2410c] hover:text-[#c2410c] transition"
+                    className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-semibold text-stone-700 hover:border-[#d9480f] hover:text-[#d9480f] transition"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Thêm bước</span>
@@ -273,7 +273,7 @@ export function AdminWarrantyPage() {
       )}
 
       {/* Main warranty table */}
-      <div className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs">
+      <div className="mt-6 overflow-hidden rounded-card border border-stone-200 bg-white ">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
           <h2 className="text-sm font-bold text-stone-900">Toàn bộ serial & bảo hành</h2>
           <div className="flex gap-1.5 text-xs">
@@ -283,7 +283,7 @@ export function AdminWarrantyPage() {
                 onClick={() => setFilter(f)}
                 className={`rounded-lg px-2.5 py-1 font-medium transition ${
                   filter === f
-                    ? 'bg-[#c2410c] text-white'
+                    ? 'bg-[#d9480f] text-white'
                     : 'text-stone-600 hover:bg-stone-100'
                 }`}
               >
@@ -427,7 +427,7 @@ export function AdminWarrantyPage() {
                 <button
                   type="submit"
                   disabled={savingSerial}
-                  className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] disabled:opacity-60"
+                  className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] disabled:opacity-60"
                 >
                   {savingSerial ? 'Đang lưu...' : 'Kích hoạt bảo hành'}
                 </button>
@@ -498,7 +498,7 @@ export function AdminWarrantyPage() {
                   type="checkbox"
                   checked={newEvent.completed}
                   onChange={(e) => setNewEvent({ ...newEvent, completed: e.target.checked })}
-                  className="h-4 w-4 rounded border-stone-300 accent-[#c2410c]"
+                  className="h-4 w-4 rounded border-stone-300 accent-[#d9480f]"
                 />
                 Bước này đã hoàn tất
               </label>
@@ -513,7 +513,7 @@ export function AdminWarrantyPage() {
                 <button
                   type="submit"
                   disabled={savingEvent}
-                  className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] disabled:opacity-60"
+                  className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] disabled:opacity-60"
                 >
                   {savingEvent ? 'Đang lưu...' : 'Thêm bước xử lý'}
                 </button>

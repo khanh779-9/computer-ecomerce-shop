@@ -4,7 +4,7 @@ import { Art } from '../product/Art';
 import { formatVnd } from '../../lib/cart';
 import { useCart } from '../../stores/cartStore';
 import { useToast } from '../../stores/toastStore';
-import { Flame, ShoppingCart, Zap, ChevronRight } from 'lucide-react';
+import { Flame, ShoppingCart, ChevronRight } from 'lucide-react';
 
 interface FlashSaleSectionProps {
   products: Product[];
@@ -15,7 +15,6 @@ export function FlashSaleSection({ products }: FlashSaleSectionProps) {
   const { add } = useCart();
   const toast = useToast();
 
-  // Filter products that have discount > 0 or highest discount
   const flashProducts = products
     .filter((p) => p.old > p.price)
     .sort((a, b) => ((b.old - b.price) / b.old) - ((a.old - a.price) / a.old))
@@ -26,98 +25,61 @@ export function FlashSaleSection({ products }: FlashSaleSectionProps) {
   const handleQuickAdd = (e: React.MouseEvent, p: Product) => {
     e.stopPropagation();
     add(p);
-    toast.success(`Đã thêm "${p.name}" vào giỏ hàng với giá Flash Sale!`);
+    toast.success(`Đã thêm "${p.name}" vào giỏ hàng!`);
   };
 
   return (
-    <section className="mt-8 rounded-2xl bg-gradient-to-r from-[#dc2626] via-[#ea580c] to-[#f97316] p-4 sm:p-6 text-white shadow-xl">
-      {/* Header bar: sale title + link */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/20">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#dc2626] shadow-md animate-bounce">
-              <Flame className="w-5 h-5 fill-[#dc2626]" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-xl font-black tracking-tight text-white">
-                  Ưu đãi trong ngày
-                </h2>
-                <span className="rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white">
-                  Đang giảm giá
-                </span>
-              </div>
-              <p className="text-[11px] text-white/90">Số lượng có hạn · Giá tốt nhất hôm nay</p>
-            </div>
-          </div>
-
+    <section className="tz-section">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <div className="flex items-center gap-2">
+          <Flame className="h-[18px] w-[18px] text-price" strokeWidth={1.75} />
+          <h2 className="tz-section-title">Giá tốt hôm nay</h2>
+          <span className="hidden text-xs text-stone-500 sm:inline">
+            · Sản phẩm đang giảm giá, số lượng có hạn
+          </span>
         </div>
-
-        <button
-          onClick={() => nav('/?sort=price-desc')}
-          className="flex items-center gap-1 text-xs font-bold text-white hover:text-yellow-200 transition bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-xl border border-white/20"
-        >
-          <span>Xem tất cả ưu đãi</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+        <button onClick={() => nav('/products')} className="tz-more-link">
+          <span>Xem tất cả</span>
+          <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* Product carousel / grid */}
-      <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         {flashProducts.map((p) => {
           const discountPercent = Math.round(((p.old - p.price) / p.old) * 100);
           return (
             <div
               key={p.id}
               onClick={() => nav(`/products/${p.id}`)}
-              className="group relative flex flex-col justify-between rounded-xl bg-white p-3 text-stone-900 shadow-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer border border-white/60"
+              className="group flex cursor-pointer flex-col rounded-card border border-stone-200 bg-white p-2.5 transition-colors hover:border-stone-300"
             >
-              {/* Discount Tag */}
-              <div className="absolute top-2 left-2 z-10 rounded-md bg-[#dc2626] px-1.5 py-0.5 text-[10px] font-black text-white shadow-sm flex items-center gap-0.5">
-                <Zap className="w-3 h-3 fill-yellow-300 text-yellow-300" />
-                <span>-{discountPercent}%</span>
+              <div className="relative flex aspect-square items-center justify-center rounded-md bg-stone-50/70 p-2">
+                <span className="absolute left-1.5 top-1.5 rounded bg-price px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">
+                  -{discountPercent}%
+                </span>
+                <div className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03]">
+                  <Art type={p.art} tint={p.tint} alt={p.name} />
+                </div>
               </div>
 
-              {/* Image */}
-              <div className="relative aspect-square w-full flex items-center justify-center p-2 mt-4 bg-stone-50 rounded-lg group-hover:scale-105 transition-transform duration-300">
-                <Art type={p.art} tint={p.tint} />
-              </div>
-
-              {/* Content */}
-              <div className="mt-2.5 flex flex-1 flex-col justify-between">
-                <div>
-                  <span className="text-[10px] font-bold uppercase text-stone-400">{p.brand}</span>
-                  <h3 className="line-clamp-2 text-xs font-bold text-stone-800 leading-snug group-hover:text-[#dc2626] transition-colors min-h-[32px]">
-                    {p.name}
-                  </h3>
-
-                  {/* Price */}
-                  <div className="mt-2">
-                    <span className="text-sm font-black text-[#dc2626] block leading-none">
-                      {formatVnd(p.price)}
-                    </span>
-                    <span className="text-[11px] text-stone-400 line-through mt-0.5 block">
-                      {formatVnd(p.old)}
-                    </span>
-                  </div>
+              <div className="mt-2.5 flex flex-1 flex-col">
+                <span className="text-[10px] font-medium uppercase tracking-wide text-stone-400">{p.brand}</span>
+                <h3 className="mt-0.5 line-clamp-2 min-h-[32px] text-xs font-medium leading-snug text-stone-800 group-hover:text-brand">
+                  {p.name}
+                </h3>
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
+                  <span className="text-sm font-semibold text-price">{formatVnd(p.price)}</span>
+                  <span className="text-[11px] text-stone-400 line-through">{formatVnd(p.old)}</span>
                 </div>
+                <div className="mt-1 text-[11px] text-stone-500">Đã bán {p.sold}</div>
 
-                {/* Sales information from the product data */}
-                <div className="mt-3">
-                  <div className="flex items-center gap-1 text-[10px] text-stone-500">
-                    <Flame className="w-3 h-3 text-orange-500" />
-                    <span>Đã bán {p.sold}</span>
-                  </div>
-
-                  {/* Quick Add Button */}
-                  <button
-                    onClick={(e) => handleQuickAdd(e, p)}
-                    className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white py-1.5 text-[11px] font-bold shadow-sm transition"
-                  >
-                    <ShoppingCart className="w-3 h-3" />
-                    <span>Mua ngay</span>
-                  </button>
-                </div>
+                <button
+                  onClick={(e) => handleQuickAdd(e, p)}
+                  className="mt-2.5 flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-brand/40 bg-white text-[11px] font-medium text-brand transition-colors hover:bg-brand hover:text-white"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>Thêm vào giỏ</span>
+                </button>
               </div>
             </div>
           );

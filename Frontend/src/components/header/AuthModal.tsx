@@ -47,11 +47,11 @@ export function AuthModal() {
       />
 
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="relative w-full max-w-md bg-white rounded-card shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
           {/* Header */}
           <div className="flex items-center justify-between border-b px-6 py-4 bg-stone-50/80">
             <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-[#c2410c] text-white flex items-center justify-center font-black text-xs">
+              <div className="h-8 w-8 rounded-lg bg-[#d9480f] text-white flex items-center justify-center font-semibold text-xs">
                 TZ
               </div>
               <h2 className="text-base font-bold text-stone-900">
@@ -81,7 +81,7 @@ export function AuthModal() {
                       placeholder="Nguyễn Văn A"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs border rounded-xl border-stone-300 focus:border-[#c2410c] focus:outline-none"
+                      className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg border-stone-300 focus:border-[#d9480f] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -97,7 +97,7 @@ export function AuthModal() {
                     placeholder="email@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border rounded-xl border-stone-300 focus:border-[#c2410c] focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg border-stone-300 focus:border-[#d9480f] focus:outline-none"
                   />
                 </div>
               </div>
@@ -112,7 +112,7 @@ export function AuthModal() {
                     placeholder="Tối thiểu 6 ký tự"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs border rounded-xl border-stone-300 focus:border-[#c2410c] focus:outline-none"
+                    className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg border-stone-300 focus:border-[#d9480f] focus:outline-none"
                   />
                 </div>
               </div>
@@ -120,7 +120,7 @@ export function AuthModal() {
               <Button
                 type="submit"
                 variant="solid"
-                className="w-full py-2.5 mt-2 bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-xs rounded-xl shadow-md"
+                className="w-full py-2.5 mt-2 bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-xs rounded-lg shadow-md"
               >
                 {authModalMode === 'login' ? 'Đăng nhập ngay' : 'Tạo tài khoản mới'}
               </Button>
@@ -134,7 +134,7 @@ export function AuthModal() {
                   <button
                     type="button"
                     onClick={() => openAuthModal('register')}
-                    className="font-bold text-[#c2410c] hover:underline"
+                    className="font-bold text-[#d9480f] hover:underline"
                   >
                     Đăng ký ngay
                   </button>
@@ -145,7 +145,7 @@ export function AuthModal() {
                   <button
                     type="button"
                     onClick={() => openAuthModal('login')}
-                    className="font-bold text-[#c2410c] hover:underline"
+                    className="font-bold text-[#d9480f] hover:underline"
                   >
                     Đăng nhập
                   </button>

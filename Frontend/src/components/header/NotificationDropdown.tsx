@@ -25,13 +25,13 @@ export function NotificationDropdown({ audience = 'customer' }: { audience?: 'cu
       {/* Bell Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:border-[#c2410c] hover:text-[#c2410c] transition"
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:border-[#d9480f] hover:text-[#d9480f] transition"
         aria-label="Thông báo"
         title="Thông báo"
       >
         <Bell className="w-4 h-4" />
         {visibleUnreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold text-white shadow-xs">
+          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#d9480f] px-1 text-[10px] font-bold text-white ">
             {visibleUnreadCount}
           </span>
         )}
@@ -39,7 +39,7 @@ export function NotificationDropdown({ audience = 'customer' }: { audience?: 'cu
 
       {/* Popover Dropdown Panel - Clean Typography */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-88 rounded-xl border border-stone-200 bg-white shadow-lg overflow-hidden z-50 animate-in fade-in duration-100">
+        <div className="absolute right-0 top-full mt-2 w-80 sm:w-88 rounded-lg border border-stone-200 bg-white shadow-lg overflow-hidden z-50 animate-in fade-in duration-100">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50 px-4 py-2.5 text-xs">
             <div className="flex items-center gap-2">
@@ -53,7 +53,7 @@ export function NotificationDropdown({ audience = 'customer' }: { audience?: 'cu
               {visibleUnreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="font-medium text-[#c2410c] hover:underline"
+                  className="font-medium text-[#d9480f] hover:underline"
                 >
                   Đọc hết
                 </button>
@@ -89,7 +89,7 @@ export function NotificationDropdown({ audience = 'customer' }: { audience?: 'cu
                       {item.title}
                     </p>
                     {!item.read && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#c2410c] shrink-0" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#d9480f] shrink-0" />
                     )}
                   </div>
                   <p className="text-[11px] text-stone-500 line-clamp-2 mt-1 leading-relaxed">

@@ -91,11 +91,11 @@ export function OrderLookupModal({ isOpen, onClose }: OrderLookupModalProps) {
       />
 
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-lg bg-white rounded-xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="relative w-full max-w-lg bg-white rounded-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
           {/* Header */}
           <div className="flex items-center justify-between border-b px-6 py-4 bg-stone-50">
             <div className="flex items-center gap-2">
-              <Package className="w-5 h-5 text-[#c2410c]" />
+              <Package className="w-5 h-5 text-[#d9480f]" />
               <h2 className="text-base font-bold text-stone-800">Tra cứu tình trạng đơn hàng</h2>
             </div>
             <button
@@ -116,13 +116,13 @@ export function OrderLookupModal({ isOpen, onClose }: OrderLookupModalProps) {
                   placeholder="Nhập mã đơn hàng (ví dụ: 1 hoặc ORD-1)..."
                   value={orderInput}
                   onChange={(e) => setOrderInput(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#c2410c] border-stone-300"
+                  className="w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#d9480f] border-stone-300"
                 />
               </div>
               <Button
                 type="submit"
                 disabled={loading}
-                className="bg-[#c2410c] text-white hover:bg-[#9a3412] px-4 text-sm"
+                className="bg-[#d9480f] text-white hover:bg-[#b23a08] px-4 text-sm"
               >
                 {loading ? 'Đang tìm...' : 'Tra cứu'}
               </Button>
@@ -138,7 +138,7 @@ export function OrderLookupModal({ isOpen, onClose }: OrderLookupModalProps) {
 
             {/* Order details */}
             {order && (
-              <div className="border rounded-xl bg-stone-50/50 p-4 space-y-4 text-xs">
+              <div className="border rounded-lg bg-stone-50/50 p-4 space-y-4 text-xs">
                 <div className="flex items-center justify-between border-b pb-3">
                   <div>
                     <span className="text-stone-400 font-mono">Mã đơn:</span>{' '}
@@ -197,7 +197,7 @@ export function OrderLookupModal({ isOpen, onClose }: OrderLookupModalProps) {
                   </div>
                   <div className="flex justify-between text-sm font-bold border-t border-stone-200 pt-2 text-stone-900">
                     <span>Tổng đơn hàng:</span>
-                    <span className="text-[#c2410c]">{formatVnd(order.total)}</span>
+                    <span className="text-[#d9480f]">{formatVnd(order.total)}</span>
                   </div>
                 </div>
               </div>

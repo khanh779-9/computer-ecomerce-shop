@@ -11,11 +11,11 @@ export function CompareFloatingBar() {
 
   return (
     <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-full max-w-2xl px-4 animate-in slide-in-from-bottom-5 duration-300">
-      <div className="rounded-2xl border border-stone-200 bg-white/95 backdrop-blur-md p-3 sm:p-4 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="rounded-card border border-stone-200 bg-white/95 backdrop-blur-md p-3 sm:p-4 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
         {/* Left: Indicator & Thumbnails */}
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800 shrink-0">
-            <div className="p-1.5 rounded-lg bg-orange-100 text-[#c2410c]">
+            <div className="p-1.5 rounded-lg bg-orange-100 text-[#d9480f]">
               <Scale className="w-4 h-4" />
             </div>
             <span>So sánh ({count}/4)</span>
@@ -25,7 +25,7 @@ export function CompareFloatingBar() {
             {items.map((prod) => (
               <div
                 key={prod.id}
-                className="relative group w-11 h-11 rounded-lg border border-stone-200 bg-stone-50 p-1 shrink-0 flex items-center justify-center shadow-xs"
+                className="relative group w-11 h-11 rounded-lg border border-stone-200 bg-stone-50 p-1 shrink-0 flex items-center justify-center "
                 title={`${prod.name} - ${formatVnd(prod.price)}`}
               >
                 <Art type={prod.art} tint={prod.tint} />
@@ -54,7 +54,7 @@ export function CompareFloatingBar() {
 
           <Link
             to="/compare"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold shadow-md transition hover:scale-105"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs font-bold shadow-md transition hover:scale-105"
           >
             <span>So sánh ngay</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -193,14 +193,14 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
         <Button
           variant="solid"
           onClick={() => setIsModalOpen(true)}
-          className="py-2 px-4 text-xs font-semibold rounded-lg bg-[#c2410c] hover:bg-[#ea580c] text-white"
+          className="py-2 px-4 text-xs font-semibold rounded-lg bg-[#d9480f] hover:bg-[#d9480f] text-white"
         >
           Viết đánh giá
         </Button>
       </div>
 
       {/* 2. Simple Rating Summary */}
-      <div className="mt-5 p-5 rounded-xl border border-stone-200 bg-stone-50/60 flex flex-col md:flex-row items-center gap-6">
+      <div className="mt-5 p-5 rounded-lg border border-stone-200 bg-stone-50/60 flex flex-col md:flex-row items-center gap-6">
         {/* Score Column */}
         <div className="flex flex-col items-center justify-center text-center md:w-48 shrink-0">
           <div className="text-4xl sm:text-5xl font-bold text-stone-900 tracking-tight">
@@ -301,7 +301,7 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
             <p>Chưa có đánh giá nào cho mục này.</p>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="mt-2 text-[#c2410c] font-semibold hover:underline"
+              className="mt-2 text-[#d9480f] font-semibold hover:underline"
             >
               Viết đánh giá đầu tiên
             </button>
@@ -330,7 +330,7 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
                   disabled={likedReviewIds.has(rev.id)}
                   className={`text-xs transition ${
                     likedReviewIds.has(rev.id)
-                      ? 'text-[#c2410c] font-medium'
+                      ? 'text-[#d9480f] font-medium'
                       : 'text-stone-400 hover:text-stone-700'
                   }`}
                 >
@@ -367,7 +367,7 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
       {/* 5. Minimalist Review Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-xl shadow-xl border border-stone-200 overflow-hidden">
+          <div className="w-full max-w-md bg-white rounded-lg shadow-xl border border-stone-200 overflow-hidden">
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
               <div>
@@ -429,13 +429,13 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
                     value={modalGuestName}
                     onChange={(e) => setModalGuestName(e.target.value)}
                     placeholder="VD: Anh Tuấn"
-                    className="w-full px-3 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#c2410c]"
+                    className="w-full px-3 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#d9480f]"
                   />
                   <p className="mt-1 text-[11px] text-stone-400">
                     <button
                       type="button"
                       onClick={() => openAuthModal('login')}
-                      className="text-[#c2410c] hover:underline"
+                      className="text-[#d9480f] hover:underline"
                     >
                       Đăng nhập
                     </button>{' '}
@@ -455,7 +455,7 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
                   onChange={(e) => setModalTitle(e.target.value)}
                   placeholder="Tóm tắt ngắn gọn"
                   maxLength={200}
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#c2410c]"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#d9480f]"
                 />
               </div>
 
@@ -472,7 +472,7 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
                   placeholder="Chia sẻ cảm nhận về chất lượng, tốc độ, đóng gói..."
                   minLength={5}
                   maxLength={2000}
-                  className="w-full px-3 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#c2410c] resize-none"
+                  className="w-full px-3 py-2 rounded-lg border border-stone-200 focus:outline-none focus:border-[#d9480f] resize-none"
                 />
               </div>
 
@@ -490,7 +490,7 @@ export const ProductReviewSection: React.FC<ProductReviewSectionProps> = ({
                   type="submit"
                   variant="solid"
                   disabled={isSubmitting || modalContent.trim().length < 5}
-                  className="px-4 py-2 font-medium rounded-lg bg-[#c2410c] hover:bg-[#ea580c] text-white"
+                  className="px-4 py-2 font-medium rounded-lg bg-[#d9480f] hover:bg-[#d9480f] text-white"
                 >
                   {isSubmitting ? 'Đang gửi...' : 'Gửi đánh giá'}
                 </Button>

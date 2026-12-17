@@ -341,7 +341,7 @@ export function MePage() {
   if (!isAuthenticated || !user) {
     return (
       <main className="mx-auto max-w-lg px-4 py-16 text-center">
-        <div className="rounded-xl border border-stone-200 bg-white p-8 shadow-sm space-y-4">
+        <div className="rounded-lg border border-stone-200 bg-white p-8 shadow-sm space-y-4">
           <h1 className="text-xl font-bold text-stone-900">Tài khoản khách hàng</h1>
           <p className="text-xs text-stone-500 max-w-sm mx-auto">
             Vui lòng đăng nhập để tra cứu lịch sử mua hàng, bảo hành điện tử và đánh giá sản phẩm đã mua.
@@ -349,7 +349,7 @@ export function MePage() {
           <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
             <Button
               onClick={() => openAuthModal('login')}
-              className="bg-[#c2410c] hover:bg-[#9a3412] text-white font-semibold text-xs px-6 py-2.5 rounded-lg"
+              className="bg-[#d9480f] hover:bg-[#b23a08] text-white font-semibold text-xs px-6 py-2.5 rounded-lg"
             >
               Đăng nhập
             </Button>
@@ -392,14 +392,14 @@ export function MePage() {
           <span className="text-stone-300">|</span>
           <span className="text-stone-500">Hạng: <strong className="text-stone-800">{user.membershipTier || 'Thành viên'}</strong></span>
           <span className="text-stone-300">|</span>
-          <span className="text-stone-500">Điểm: <strong className="text-[#c2410c]">{user.points || 0} pts</strong></span>
+          <span className="text-stone-500">Điểm: <strong className="text-[#d9480f]">{user.points || 0} pts</strong></span>
         </div>
       </div>
 
       {/* Main 2-Column Retail Layout */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Navigation Sidebar (3 cols) */}
-        <aside className="lg:col-span-3 rounded-xl border border-stone-200 bg-white p-2 shadow-sm space-y-1">
+        <aside className="lg:col-span-3 rounded-lg border border-stone-200 bg-white p-2 shadow-sm space-y-1">
           {[
             { id: 'orders', label: 'Đơn hàng của tôi', count: orders.length },
             { id: 'reviews', label: 'Đánh giá sản phẩm', count: reviews.length },
@@ -476,7 +476,7 @@ export function MePage() {
                     onClick={() => setOrderFilter(f.id)}
                     className={`px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap ${
                       orderFilter === f.id
-                        ? 'border border-[#c2410c] text-[#c2410c] bg-orange-50/50'
+                        ? 'border border-[#d9480f] text-[#d9480f] bg-orange-50/50'
                         : 'text-stone-600 hover:bg-stone-100'
                     }`}
                   >
@@ -488,14 +488,14 @@ export function MePage() {
               {loadingOrders ? (
                 <div className="py-12 text-center text-xs text-stone-400">Đang tải danh sách đơn hàng...</div>
               ) : filteredOrders.length === 0 ? (
-                <div className="rounded-xl border border-stone-200 bg-white p-12 text-center space-y-3">
+                <div className="rounded-lg border border-stone-200 bg-white p-12 text-center space-y-3">
                   <p className="text-sm font-semibold text-stone-800">Không có đơn hàng nào trong mục này</p>
                   <p className="text-xs text-stone-400 max-w-sm mx-auto">
                     Bạn chưa có đơn đặt hàng nào tương ứng. Hãy dạo quanh cửa hàng để khám phá các linh kiện chất lượng.
                   </p>
                   <Button
                     onClick={() => nav('/products')}
-                    className="bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs px-4 py-2 rounded-lg font-semibold"
+                    className="bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs px-4 py-2 rounded-lg font-semibold"
                   >
                     Mua sắm ngay
                   </Button>
@@ -505,7 +505,7 @@ export function MePage() {
                   {filteredOrders.map((order) => (
                     <div
                       key={order.id}
-                      className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4"
+                      className="rounded-lg border border-stone-200 bg-white p-5 space-y-4"
                     >
                       {/* Order top info */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3 text-xs">
@@ -569,7 +569,7 @@ export function MePage() {
                                       productName: item.productName,
                                     })
                                   }
-                                  className="text-[11px] font-semibold text-[#c2410c] hover:underline border border-orange-200 bg-orange-50 px-2 py-1 rounded"
+                                  className="text-[11px] font-semibold text-[#d9480f] hover:underline border border-orange-200 bg-orange-50 px-2 py-1 rounded"
                                 >
                                   Viết đánh giá
                                 </button>
@@ -587,7 +587,7 @@ export function MePage() {
                         <div className="flex items-center gap-4">
                           <div>
                             <span className="text-stone-500 mr-2">Tổng tiền:</span>
-                            <span className="text-base font-bold text-[#c2410c]">{formatVnd(order.total)}</span>
+                            <span className="text-base font-bold text-[#d9480f]">{formatVnd(order.total)}</span>
                           </div>
                           <Button
                             variant="outline"
@@ -608,7 +608,7 @@ export function MePage() {
           {/* 2. REVIEWS TAB */}
           {activeTab === 'reviews' && (
             <div className="space-y-6">
-              <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 ">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
                   <div>
                     <h2 className="text-sm font-bold text-stone-900">Đánh giá sản phẩm của bạn ({reviews.length})</h2>
@@ -662,7 +662,7 @@ export function MePage() {
           {/* 3. WARRANTY TAB (SERIAL / IMEI) */}
           {activeTab === 'warranty' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                 <div>
                   <h2 className="text-sm font-bold text-stone-900">Tra cứu bảo hành điện tử chính hãng</h2>
                   <p className="text-xs text-stone-500 mt-0.5">
@@ -677,7 +677,7 @@ export function MePage() {
                     placeholder="Nhập mã Serial thiết bị (Ví dụ: SN-RTX4070TI, SN-I7...)"
                     value={serialQuery}
                     onChange={(e) => setSerialQuery(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 px-3.5 py-2 pl-9 text-xs focus:border-[#c2410c] focus:outline-none"
+                    className="w-full rounded-lg border border-stone-300 px-3.5 py-2 pl-9 text-xs focus:border-[#d9480f] focus:outline-none"
                   />
                   <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
                 </div>
@@ -742,7 +742,7 @@ export function MePage() {
                                       setClaimModalSerial(w);
                                       setClaimIssue('');
                                     }}
-                                    className="text-[11px] font-semibold text-[#c2410c] hover:underline border border-orange-200 bg-orange-50 px-2 py-0.5 rounded w-fit"
+                                    className="text-[11px] font-semibold text-[#d9480f] hover:underline border border-orange-200 bg-orange-50 px-2 py-0.5 rounded w-fit"
                                   >
                                     Yêu cầu bảo hành
                                   </button>
@@ -762,7 +762,7 @@ export function MePage() {
           {/* 4. ADDRESSES TAB */}
           {activeTab === 'addresses' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                   <div>
                     <h2 className="text-sm font-bold text-stone-900">Sổ địa chỉ nhận hàng ({addresses.length})</h2>
@@ -770,7 +770,7 @@ export function MePage() {
                   </div>
                   <Button
                     onClick={() => setShowAddAddressModal(true)}
-                    className="bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5"
+                    className="bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Thêm địa chỉ mới</span>
@@ -788,7 +788,7 @@ export function MePage() {
                     <div
                       key={addr.id}
                       className={`p-4 rounded-lg border text-xs transition ${
-                        addr.isDefault ? 'border-[#c2410c] bg-orange-50/20' : 'border-stone-200 bg-white'
+                        addr.isDefault ? 'border-[#d9480f] bg-orange-50/20' : 'border-stone-200 bg-white'
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -835,7 +835,7 @@ export function MePage() {
           {/* 5. VOUCHERS TAB */}
           {activeTab === 'vouchers' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                 <div>
                   <h2 className="text-sm font-bold text-stone-900">Ví Voucher & Mã giảm giá</h2>
                   <p className="text-xs text-stone-500 mt-0.5">Sử dụng các mã này tại bước thanh toán để nhận chiết khấu trực tiếp.</p>
@@ -864,7 +864,7 @@ export function MePage() {
                   ].map((v) => (
                     <div
                       key={v.code}
-                      className="p-4 rounded-lg border border-stone-200 bg-white hover:border-[#c2410c] transition space-y-2 text-xs"
+                      className="p-4 rounded-lg border border-stone-200 bg-white hover:border-[#d9480f] transition space-y-2 text-xs"
                     >
                       <div className="flex items-start justify-between">
                         <div>
@@ -893,7 +893,7 @@ export function MePage() {
 
           {/* 6. PROFILE TAB */}
           {activeTab === 'profile' && (
-            <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
+            <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
               <h2 className="text-sm font-bold text-stone-900 border-b border-stone-100 pb-3">Hồ sơ khách hàng</h2>
               <div className="grid sm:grid-cols-2 gap-4 text-xs">
                 <div>
@@ -920,20 +920,20 @@ export function MePage() {
           {activeTab === 'membership' && (
             <div className="space-y-6">
               {/* VIP Digital Member Card */}
-              <div className="relative overflow-hidden rounded-3xl bg-gradient-to-tr from-stone-950 via-stone-900 to-amber-950 p-6 sm:p-8 text-white shadow-xl border border-amber-500/20">
+              <div className="relative overflow-hidden rounded-card bg-stone-900 p-6 sm:p-8 text-white shadow-xl border border-stone-800">
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-400 to-yellow-600 text-stone-950 font-black shadow-md">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-stone-950 font-semibold shadow-md">
                         <Crown className="w-4 h-4 fill-stone-950" />
                       </div>
-                      <span className="text-xs font-black uppercase tracking-widest text-amber-300">
+                      <span className="text-xs font-semibold uppercase tracking-widest text-amber-300">
                         TechZone VIP Club
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                      <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
                         {user.name}
                       </h2>
                       <p className="text-xs font-mono text-stone-400 mt-0.5">
@@ -948,9 +948,9 @@ export function MePage() {
                   </div>
 
                   {/* Points Box */}
-                  <div className="sm:text-right bg-white/5 backdrop-blur-md p-4 rounded-2xl border border-white/10 sm:min-w-[200px]">
+                  <div className="sm:text-right bg-white/5 backdrop-blur-md p-4 rounded-card border border-white/10 sm:min-w-[200px]">
                     <span className="text-xs text-stone-300 block">Điểm thưởng khả dụng</span>
-                    <strong className="text-3xl font-black text-amber-400 block mt-1">
+                    <strong className="text-3xl font-semibold text-amber-400 block mt-1">
                       {(user.points || 1250).toLocaleString('vi-VN')} <span className="text-sm font-normal text-amber-200">pts</span>
                     </strong>
                     <span className="text-[11px] text-stone-400 mt-1 block">
@@ -966,7 +966,7 @@ export function MePage() {
                     <span>Đã chi tiêu: <strong>14.500.000đ / 30.000.000đ</strong> (48%)</span>
                   </div>
                   <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-amber-400 to-yellow-500 rounded-full transition-all duration-500" style={{ width: '48%' }} />
+                    <div className="h-full bg-amber-400 rounded-full transition-all duration-500" style={{ width: '48%' }} />
                   </div>
                   <p className="text-[11px] text-stone-400">
                     💡 Còn thiếu <strong>15.500.000đ</strong> nữa để nâng hạng Vàng và hưởng đặc quyền miễn phí vệ sinh PC trọn đời!
@@ -980,15 +980,15 @@ export function MePage() {
               </div>
 
               {/* Tiers Comparison Table */}
-              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs space-y-4">
+              <div className="rounded-card border border-stone-200 bg-white p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-stone-100 pb-3">
-                  <Award className="w-5 h-5 text-[#c2410c]" />
+                  <Award className="w-5 h-5 text-[#d9480f]" />
                   <h3 className="text-sm font-bold text-stone-900">Bảng đặc quyền các hạng thành viên</h3>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                   {/* Đồng */}
-                  <div className="p-4 rounded-xl border border-stone-200 bg-stone-50 space-y-2.5">
+                  <div className="p-4 rounded-lg border border-stone-200 bg-stone-50 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <strong className="text-stone-700 font-bold text-sm">Hạng Đồng</strong>
                       <span className="text-[10px] bg-stone-200 text-stone-600 px-2 py-0.5 rounded font-bold">Từ 0đ</span>
@@ -1001,12 +1001,12 @@ export function MePage() {
                   </div>
 
                   {/* Bạc */}
-                  <div className="p-4 rounded-xl border-2 border-stone-400 bg-stone-50/80 space-y-2.5 relative">
+                  <div className="p-4 rounded-lg border-2 border-stone-400 bg-stone-50/80 space-y-2.5 relative">
                     <div className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-stone-800 text-white text-[9px] font-bold">
                       Hạng hiện tại
                     </div>
                     <div className="flex items-center justify-between">
-                      <strong className="text-stone-900 font-black text-sm">Hạng Bạc</strong>
+                      <strong className="text-stone-900 font-semibold text-sm">Hạng Bạc</strong>
                       <span className="text-[10px] bg-stone-300 text-stone-800 px-2 py-0.5 rounded font-bold">Từ 10Tr</span>
                     </div>
                     <ul className="space-y-1.5 text-stone-700 text-[11px]">
@@ -1018,9 +1018,9 @@ export function MePage() {
                   </div>
 
                   {/* Vàng */}
-                  <div className="p-4 rounded-xl border-2 border-amber-400 bg-amber-50/40 space-y-2.5">
+                  <div className="p-4 rounded-lg border-2 border-amber-400 bg-amber-50/40 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <strong className="text-amber-800 font-black text-sm">Hạng Vàng</strong>
+                      <strong className="text-amber-800 font-semibold text-sm">Hạng Vàng</strong>
                       <span className="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-bold">Từ 30Tr</span>
                     </div>
                     <ul className="space-y-1.5 text-stone-700 text-[11px]">
@@ -1032,9 +1032,9 @@ export function MePage() {
                   </div>
 
                   {/* Kim Cương */}
-                  <div className="p-4 rounded-xl border-2 border-purple-400 bg-purple-50/40 space-y-2.5">
+                  <div className="p-4 rounded-lg border-2 border-purple-400 bg-purple-50/40 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <strong className="text-purple-900 font-black text-sm">Kim Cương</strong>
+                      <strong className="text-purple-900 font-semibold text-sm">Kim Cương</strong>
                       <span className="text-[10px] bg-purple-200 text-purple-900 px-2 py-0.5 rounded font-bold">Từ 60Tr</span>
                     </div>
                     <ul className="space-y-1.5 text-stone-700 text-[11px]">
@@ -1048,7 +1048,7 @@ export function MePage() {
               </div>
 
               {/* Point History & Exchange */}
-              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs space-y-3 text-xs">
+              <div className="rounded-card border border-stone-200 bg-white p-5 space-y-3 text-xs">
                 <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                   <h3 className="font-bold text-stone-900">Lịch sử tích & đổi điểm gần nhất</h3>
                   <button
@@ -1056,7 +1056,7 @@ export function MePage() {
                       toast.success('Đã quy đổi 500 điểm thành mã giảm giá TECHZONE50!');
                       setActiveTab('vouchers');
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold transition shadow-2xs"
+                    className="px-3 py-1.5 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold transition "
                   >
                     Đổi 500 pts lấy Voucher 50K
                   </button>
@@ -1088,7 +1088,7 @@ export function MePage() {
       {/* Review Modal Form */}
       {reviewModalItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-xl border border-stone-200 bg-white p-6 shadow-xl space-y-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-lg rounded-lg border border-stone-200 bg-white p-6 shadow-xl space-y-4 animate-in fade-in duration-150">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-sm text-stone-900">Đánh giá sản phẩm đã mua</h3>
               <button
@@ -1144,7 +1144,7 @@ export function MePage() {
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
                   placeholder="Ví dụ: Sản phẩm chính hãng tem niêm phong đầy đủ, cắm vào nhận đủ bus RAM, nhiệt độ rất mát..."
-                  className="w-full rounded-lg border border-stone-300 p-3 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 p-3 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
 
@@ -1159,7 +1159,7 @@ export function MePage() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs px-5 py-2 font-bold rounded-lg"
+                  className="bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs px-5 py-2 font-bold rounded-lg"
                 >
                   Gửi đánh giá (+50 xu)
                 </Button>
@@ -1172,7 +1172,7 @@ export function MePage() {
       {/* Add Address Modal Form */}
       {showAddAddressModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-xl border border-stone-200 bg-white p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-sm text-stone-900">Thêm địa chỉ giao nhận mới</h3>
               <button
@@ -1191,7 +1191,7 @@ export function MePage() {
                   value={newAddr.name}
                   onChange={(e) => setNewAddr({ ...newAddr, name: e.target.value })}
                   placeholder="Ví dụ: Nguyễn Văn A"
-                  className="w-full rounded-lg border border-stone-300 p-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 p-2 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
 
@@ -1202,7 +1202,7 @@ export function MePage() {
                   value={newAddr.phone}
                   onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })}
                   placeholder="0912345678"
-                  className="w-full rounded-lg border border-stone-300 p-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 p-2 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
 
@@ -1214,7 +1214,7 @@ export function MePage() {
                   value={newAddr.address}
                   onChange={(e) => setNewAddr({ ...newAddr, address: e.target.value })}
                   placeholder="Số 45, Đường CMT8, Phường 5, Quận 3, TP.HCM"
-                  className="w-full rounded-lg border border-stone-300 p-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 p-2 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
 
@@ -1228,7 +1228,7 @@ export function MePage() {
                       onClick={() => setNewAddr({ ...newAddr, label: lbl })}
                       className={`px-3 py-1.5 rounded-lg border font-medium ${
                         newAddr.label === lbl
-                          ? 'border-[#c2410c] bg-orange-50 text-[#c2410c]'
+                          ? 'border-[#d9480f] bg-orange-50 text-[#d9480f]'
                           : 'border-stone-200 text-stone-600'
                       }`}
                     >
@@ -1249,7 +1249,7 @@ export function MePage() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs px-4 py-1.5 font-bold rounded-lg"
+                  className="bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs px-4 py-1.5 font-bold rounded-lg"
                 >
                   Lưu địa chỉ
                 </Button>
@@ -1261,7 +1261,7 @@ export function MePage() {
       {/* Claim Warranty Modal Form */}
       {claimModalSerial && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-xl border border-stone-200 bg-white p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-lg rounded-lg border border-stone-200 bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-sm text-stone-900">Yêu cầu bảo hành sản phẩm</h3>
               <button
@@ -1298,7 +1298,7 @@ export function MePage() {
                   value={claimIssue}
                   onChange={(e) => setClaimIssue(e.target.value)}
                   placeholder="Ví dụ: Máy tự động tắt nguồn khi chạy game nặng khoảng 30 phút, quạt tản nhiệt phát tiếng ồn lớn..."
-                  className="w-full rounded-lg border border-stone-300 p-3 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 p-3 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
 
@@ -1319,7 +1319,7 @@ export function MePage() {
                 <Button
                   type="submit"
                   disabled={savingClaim}
-                  className="bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs px-5 py-2 font-bold rounded-lg disabled:opacity-60"
+                  className="bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs px-5 py-2 font-bold rounded-lg disabled:opacity-60"
                 >
                   {savingClaim ? 'Đang gửi...' : 'Gửi yêu cầu bảo hành'}
                 </Button>

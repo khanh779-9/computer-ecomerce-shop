@@ -188,8 +188,8 @@ export function CheckoutPage() {
   if (verifyingVnpay) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <div className="rounded-2xl border border-stone-200 bg-white p-8 shadow-xl space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-100 text-[#c2410c] animate-spin">
+        <div className="rounded-card border border-stone-200 bg-white p-8 shadow-xl space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-100 text-[#d9480f] animate-spin">
             <CreditCard className="w-7 h-7" />
           </div>
           <h2 className="text-lg font-bold text-stone-900">Đang đối soát giao dịch với VNPay...</h2>
@@ -203,7 +203,7 @@ export function CheckoutPage() {
     const isSuccess = vnpayCallback.status === 'SUCCESS';
     return (
       <main className="mx-auto max-w-2xl px-4 py-12">
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 shadow-xl text-center space-y-5">
+        <div className="rounded-card border border-stone-200 bg-white p-6 sm:p-8 shadow-xl text-center space-y-5">
           <div
             className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full shadow-inner ${
               isSuccess ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'
@@ -213,7 +213,7 @@ export function CheckoutPage() {
           </div>
 
           <div>
-            <h1 className="text-2xl font-black text-stone-900">
+            <h1 className="text-2xl font-semibold text-stone-900">
               {isSuccess ? 'Thanh Toán VNPay Thành Công!' : 'Giao Dịch VNPay Không Thành Công'}
             </h1>
             <p className="mt-1 text-xs text-stone-500">
@@ -224,7 +224,7 @@ export function CheckoutPage() {
           </div>
 
           {/* Transaction details card */}
-          <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 text-left text-xs space-y-2 text-stone-700">
+          <div className="rounded-lg border border-stone-200 bg-stone-50/70 p-4 text-left text-xs space-y-2 text-stone-700">
             {vnpayCallback.orderId && (
               <div className="flex justify-between border-b pb-2">
                 <span className="text-stone-500">Mã đơn hàng:</span>
@@ -236,7 +236,7 @@ export function CheckoutPage() {
                 <span className="text-stone-500">Mã giao dịch VNPay:</span>
                 <div className="flex items-center gap-1">
                   <span className="font-mono font-semibold text-stone-800">{vnpayCallback.transactionNo}</span>
-                  <button onClick={() => copyCode(vnpayCallback.transactionNo!)} className="text-[#c2410c] p-0.5">
+                  <button onClick={() => copyCode(vnpayCallback.transactionNo!)} className="text-[#d9480f] p-0.5">
                     <Copy className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -251,7 +251,7 @@ export function CheckoutPage() {
             {vnpayCallback.amount && (
               <div className="flex justify-between border-b pb-2">
                 <span className="text-stone-500">Số tiền thanh toán:</span>
-                <span className="font-black text-sm text-[#c2410c]">{formatVnd(vnpayCallback.amount)}</span>
+                <span className="font-semibold text-sm text-[#d9480f]">{formatVnd(vnpayCallback.amount)}</span>
               </div>
             )}
             <div className="flex justify-between pt-1">
@@ -264,7 +264,7 @@ export function CheckoutPage() {
 
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Button
-              className="flex-1 bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs sm:text-sm py-2.5 font-bold"
+              className="flex-1 bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs sm:text-sm py-2.5 font-bold"
               onClick={() => nav('/products')}
             >
               Tiếp tục mua sắm
@@ -288,12 +288,12 @@ export function CheckoutPage() {
   if (orderResult) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-12">
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 shadow-xl text-center space-y-4">
+        <div className="rounded-card border border-stone-200 bg-white p-6 sm:p-8 shadow-xl text-center space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-inner">
             <CheckCircle2 className="w-10 h-10" />
           </div>
 
-          <h1 className="text-2xl font-black text-stone-900">Đặt Hàng Thành Công!</h1>
+          <h1 className="text-2xl font-semibold text-stone-900">Đặt Hàng Thành Công!</h1>
           <p className="text-xs text-stone-500">
             Cảm ơn bạn đã lựa chọn mua sắm thiết bị tại TechZone Computer.
           </p>
@@ -302,7 +302,7 @@ export function CheckoutPage() {
             <span>Mã đơn: #ORD-{orderResult.id}</span>
             <button
               onClick={() => copyCode(`ORD-${orderResult.id}`)}
-              className="text-[#c2410c] hover:opacity-80 p-0.5"
+              className="text-[#d9480f] hover:opacity-80 p-0.5"
               title="Sao chép mã"
             >
               <Copy className="w-3.5 h-3.5" />
@@ -310,7 +310,7 @@ export function CheckoutPage() {
           </div>
 
           {/* COD Notice */}
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 text-left text-xs text-amber-900 space-y-1">
+          <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-4 text-left text-xs text-amber-900 space-y-1">
             <p className="font-bold flex items-center gap-1.5">
               <Truck className="w-4 h-4 text-amber-700" />
               <span>Phương thức thanh toán khi nhận hàng (COD)</span>
@@ -321,7 +321,7 @@ export function CheckoutPage() {
           </div>
 
           {/* Order Details Card */}
-          <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-4 text-left text-xs space-y-2 text-stone-700">
+          <div className="rounded-lg border border-stone-200 bg-stone-50/50 p-4 text-left text-xs space-y-2 text-stone-700">
             <div className="flex justify-between border-b pb-2">
               <span className="text-stone-500">Người nhận hàng:</span>
               <span className="font-semibold text-stone-800">{orderResult.recipientName} · {orderResult.phone}</span>
@@ -336,13 +336,13 @@ export function CheckoutPage() {
             </div>
             <div className="flex justify-between pt-1 text-sm font-bold text-stone-900">
               <span>Tổng số tiền:</span>
-              <span className="text-lg font-black text-[#c2410c]">{formatVnd(orderResult.total)}</span>
+              <span className="text-lg font-semibold text-[#d9480f]">{formatVnd(orderResult.total)}</span>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Button
-              className="flex-1 bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs sm:text-sm py-2.5 font-bold"
+              className="flex-1 bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs sm:text-sm py-2.5 font-bold"
               onClick={() => nav('/products')}
             >
               Tiếp tục mua sắm
@@ -372,10 +372,10 @@ export function CheckoutPage() {
         <span>Quay lại giỏ hàng</span>
       </Link>
 
-      <h1 className="text-xl sm:text-2xl font-black text-stone-900 mb-6">Thanh toán đơn hàng</h1>
+      <h1 className="text-xl sm:text-2xl font-semibold text-stone-900 mb-6">Thanh toán đơn hàng</h1>
 
       {errorMsg && (
-        <div className="mb-6 rounded-xl bg-rose-50 p-4 text-xs text-rose-700 border border-rose-200 flex items-center gap-2">
+        <div className="mb-6 rounded-lg bg-rose-50 p-4 text-xs text-rose-700 border border-rose-200 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -385,9 +385,9 @@ export function CheckoutPage() {
         {/* Left Form: Customer & Shipping (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Shipping Information Card */}
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="rounded-card border border-stone-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-stone-900 flex items-center gap-2 border-b pb-3">
-              <User className="w-4 h-4 text-[#c2410c]" />
+              <User className="w-4 h-4 text-[#d9480f]" />
               <span>1. Thông tin giao nhận hàng</span>
             </h2>
 
@@ -401,7 +401,7 @@ export function CheckoutPage() {
                   value={f.name}
                   onChange={(e) => setF({ ...f, name: e.target.value })}
                   placeholder="Ví dụ: Nguyễn Văn A"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
 
@@ -414,7 +414,7 @@ export function CheckoutPage() {
                   value={f.phone}
                   onChange={(e) => setF({ ...f, phone: e.target.value })}
                   placeholder="0912345678"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
             </div>
@@ -425,7 +425,7 @@ export function CheckoutPage() {
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs focus:border-[#c2410c] focus:outline-none bg-white cursor-pointer"
+                  className="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-xs focus:border-[#d9480f] focus:outline-none bg-white cursor-pointer"
                 >
                   {CITIES.map((c) => (
                     <option key={c} value={c}>
@@ -444,7 +444,7 @@ export function CheckoutPage() {
                   value={f.street}
                   onChange={(e) => setF({ ...f, street: e.target.value })}
                   placeholder="Số 123, đường CMT8, Phường 5..."
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                  className="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-xs focus:border-[#d9480f] focus:outline-none"
                 />
               </div>
             </div>
@@ -456,15 +456,15 @@ export function CheckoutPage() {
                 onChange={(e) => setF({ ...f, note: e.target.value })}
                 placeholder="Giao giờ hành chính, gọi điện trước khi đến 15 phút..."
                 rows={2}
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs focus:border-[#c2410c] focus:outline-none"
+                className="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-xs focus:border-[#d9480f] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Payment Method Card - VNPAY ONLY */}
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="rounded-card border border-stone-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-stone-900 flex items-center gap-2 border-b pb-3">
-              <CreditCard className="w-4 h-4 text-[#c2410c]" />
+              <CreditCard className="w-4 h-4 text-[#d9480f]" />
               <span>2. Phương thức thanh toán</span>
             </h2>
 
@@ -475,7 +475,7 @@ export function CheckoutPage() {
                   title: 'Thanh toán trực tuyến qua Cổng VNPay (Khuyên dùng)',
                   desc: 'Hỗ trợ quét mã VNPAY-QR, thẻ ATM nội địa 40+ ngân hàng và thẻ quốc tế Visa / Mastercard / JCB.',
                   icon: (
-                    <div className="flex items-center gap-1 text-[#005ba9] font-black text-sm tracking-tight">
+                    <div className="flex items-center gap-1 text-[#005ba9] font-semibold text-sm tracking-tight">
                       <span>VNPAY</span>
                     </div>
                   ),
@@ -490,9 +490,9 @@ export function CheckoutPage() {
               ].map((m) => (
                 <label
                   key={m.id}
-                  className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer transition select-none ${
+                  className={`flex items-start gap-3 rounded-lg border p-4 cursor-pointer transition select-none ${
                     f.pay === m.id
-                      ? 'border-[#c2410c] bg-orange-50/50 ring-1 ring-[#c2410c]/30 shadow-xs'
+                      ? 'border-[#d9480f] bg-orange-50/50 ring-1 ring-[#d9480f]/30 '
                       : 'border-stone-200 hover:bg-stone-50'
                   }`}
                 >
@@ -501,7 +501,7 @@ export function CheckoutPage() {
                     name="payMethod"
                     checked={f.pay === m.id}
                     onChange={() => setF({ ...f, pay: m.id })}
-                    className="accent-[#c2410c] h-4 w-4 mt-1"
+                    className="accent-[#d9480f] h-4 w-4 mt-1"
                   />
                   <div className="flex-1">
                     <div className="flex items-center justify-between gap-2">
@@ -523,7 +523,7 @@ export function CheckoutPage() {
 
             {/* VNPay Trust info box */}
             {f.pay === 'vnpay' && (
-              <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200 text-xs text-blue-900 flex items-center gap-2.5">
+              <div className="p-3 rounded-lg bg-blue-50/60 border border-blue-200 text-xs text-blue-900 flex items-center gap-2.5">
                 <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0" />
                 <span className="text-[11px] leading-relaxed">
                   Sau khi bấm <strong>&ldquo;Thanh toán qua VNPay&rdquo;</strong>, hệ thống sẽ chuyển hướng bạn sang giao diện thanh toán an toàn chuẩn PCI-DSS của VNPay Sandbox/Production.
@@ -535,7 +535,7 @@ export function CheckoutPage() {
 
         {/* Right: Order Items Summary & Submit CTA (5 cols) */}
         <aside className="lg:col-span-5 space-y-4">
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-4">
+          <div className="rounded-card border border-stone-200 bg-white p-5 shadow-sm space-y-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-stone-900 border-b pb-3">
               Tóm tắt đơn hàng ({items.length} món)
             </h2>
@@ -567,9 +567,9 @@ export function CheckoutPage() {
                   {ship === 0 ? <span className="text-emerald-600 font-bold">Miễn phí</span> : formatVnd(ship)}
                 </span>
               </div>
-              <div className="flex justify-between text-base font-black text-stone-900 border-t pt-2">
+              <div className="flex justify-between text-base font-semibold text-stone-900 border-t pt-2">
                 <span>Tổng thanh toán:</span>
-                <span className="text-xl font-black text-[#c2410c]">{formatVnd(total)}</span>
+                <span className="text-xl font-semibold text-[#d9480f]">{formatVnd(total)}</span>
               </div>
             </div>
 
@@ -577,7 +577,7 @@ export function CheckoutPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-sm rounded-xl shadow-md flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-sm rounded-lg shadow-md flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <span>Đang xử lý đơn hàng...</span>
