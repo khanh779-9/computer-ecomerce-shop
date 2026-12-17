@@ -1,0 +1,126 @@
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 5000
+            response-timeout: 30s
+          routes:
+            - id: catalog-redirect
+              uri: ${CATALOG_SERVICE_URL:http://catalog-service:8081}
+              order: -20
+              predicates:
+                - Path=/api/catalog
+              filters:
+                - RedirectTo=308,/api/catalog/v1/products
+
+            # Product reviews are owned by Engagement, not Catalog.
+            - id: engagement-product-reviews
+              uri: ${ENGAGEMENT_SERVICE_URL:http://engagement-service:8086}
+              order: -10
+              predicates:
+                - Path=/api/products/*/reviews,/api/products/*/reviews/summary
+
+            # Identity: legacy + versioned
+            - id: identity-auth
+              uri: ${IDENTITY_SERVICE_URL:http://identity-service:8082}
+              predicates:
+                - Path=/api/auth/**,/api/identity/**
+            - id: identity-users
+              uri: ${IDENTITY_SERVICE_URL:http://identity-service:8082}
+              predicates:
+                - Path=/api/users,/api/users/**
+            - id: identity-settings
+              uri: ${IDENTITY_SERVICE_URL:http://identity-service:8082}
+              predicates:
+                - Path=/api/settings,/api/settings/**
+
+            # Catalog: legacy + versioned
+            - id: catalog-products
+              uri: ${CATALOG_SERVICE_URL:http://catalog-service:8081}
+              predicates:
+                - Path=/api/products,/api/products/**,/api/catalog/**
+            - id: catalog-brands
+              uri: ${CATALOG_SERVICE_URL:http://catalog-service:8081}
+              predicates:
+                - Path=/api/brands,/api/brands/**
+            - id: catalog-manufacturers
+              uri: ${CATALOG_SERVICE_URL:http://catalog-service:8081}
+              predicates:
+                - Path=/api/manufacturers,/api/manufacturers/**
+
+            # Commerce: legacy + versioned
+            - id: commerce-cart
+              uri: ${COMMERCE_SERVICE_URL:http://commerce-service:8083}
+              predicates:
+                - Path=/api/cart,/api/cart/**,/api/commerce/**
+            - id: commerce-vouchers
+              uri: ${COMMERCE_SERVICE_URL:http://commerce-service:8083}
+              predicates:
+                - Path=/api/vouchers,/api/vouchers/**
+
+            # Order: legacy + versioned
+            - id: orders
+              uri: ${ORDER_SERVICE_URL:http://order-service:8084}
+              predicates:
+                - Path=/api/orders,/api/orders/**
+
+            # Payment: legacy VNPay + versioned ops
+            - id: payment
+              uri: ${PAYMENT_SERVICE_URL:http://payment-service:8085}
+              predicates:
+                - Path=/api/payment/**
+
+            # Engagement: legacy + versioned
+            - id: engagement-warranty
+              uri: ${ENGAGEMENT_SERVICE_URL:http://engagement-service:8086}
+              predicates:
+                - Path=/api/warranty,/api/warranty/**
+            - id: engagement-notifications
+              uri: ${ENGAGEMENT_SERVICE_URL:http://engagement-service:8086}
+              predicates:
+                - Path=/api/notifications,/api/notifications/**
+            - id: engagement-reviews
+              uri: ${ENGAGEMENT_SERVICE_URL:http://engagement-service:8086}
+              predicates:
+                - Path=/api/reviews,/api/reviews/**
+            - id: engagement-wishlist
+              uri: ${ENGAGEMENT_SERVICE_URL:http://engagement-service:8086}
+              predicates:
+                - Path=/api/wishlist,/api/wishlist/**
+            - id: engagement-versioned
+              uri: ${ENGAGEMENT_SERVICE_URL:http://engagement-service:8086}
+              predicates:
+                - Path=/api/engagement/**
+
+            # Frontend SPA fallback
+            - id: frontend
+              uri: ${FRONTEND_URL:http://frontend:80}
+              order: 100
+              predicates:
+                - Path=/**
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:gateway-service},%X{correlationId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name:gateway-service}

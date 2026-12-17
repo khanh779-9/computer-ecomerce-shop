@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: payment-service
+  config:
+    import: optional:file:.env[.properties],optional:file:services/payment-service/.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/techzone_db2}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    schemas: payment
+    default-schema: payment
+    table: payment_flyway_schema_history
+    create-schemas: true
+    validate-on-migrate: true
+    clean-disabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: ${SERVER_PORT:8085}
+  shutdown: graceful
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:payment-service},%X{correlationId:-}]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name:payment-service}
+techzone:
+  payment:
+    internal-api-key: ${INTERNAL_API_KEY:}
+    order-service-base-url: ${ORDER_SERVICE_BASE_URL:http://localhost:8084}
+  orders:
+    payment-timeout-minutes: ${ORDER_PAYMENT_TIMEOUT_MINUTES:15}
+
+vnpay:
+  tmn-code: ${VNPAY_TMN_CODE:}
+  hash-secret: ${VNPAY_HASH_SECRET:}
+  url: ${VNPAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  return-url: ${VNPAY_RETURN_URL:http://localhost:5173/checkout}
+  api-url: ${VNPAY_API_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}

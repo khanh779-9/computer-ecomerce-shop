@@ -4,7 +4,7 @@ spring:
   config:
     import: optional:file:.env[.properties],optional:file:services/catalog-service/.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/techzone_computer}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/techzone_db1}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
     hikari:
@@ -30,6 +30,10 @@ spring:
     clean-disabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -64,9 +68,13 @@ management:
       enabled: ${CATALOG_RABBIT_HEALTH_ENABLED:false}
 
 techzone:
+  catalog:
+    internal-api-key: ${INTERNAL_API_KEY:}
   messaging:
     catalog:
       enabled: ${CATALOG_MESSAGING_ENABLED:false}
+      publisher-enabled: ${CATALOG_PUBLISHER_ENABLED:false}
+      outbox-poll-ms: ${CATALOG_OUTBOX_POLL_MS:2000}
       exchange: ${CATALOG_EVENTS_EXCHANGE:techzone.events}
       queue: ${CATALOG_EVENTS_QUEUE:catalog.product-events.v1}
       routing-key: ${CATALOG_EVENTS_ROUTING_KEY:catalog.product.changed}
