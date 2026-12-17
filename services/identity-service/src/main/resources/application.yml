@@ -4,7 +4,7 @@ spring:
   config:
     import: optional:file:.env[.properties],optional:file:services/identity-service/.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/techzone_db1}
+    url: ${DB1_URL:${DB_URL:jdbc:postgresql://localhost:5432/techzone_db1}}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
     hikari:
