@@ -2,7 +2,7 @@ spring:
   application:
     name: commerce-service
   config:
-    import: optional:file:.env[.properties],optional:file:services/commerce-service/.env[.properties]
+    import: optional:file:services/commerce-service/.env[.properties],optional:file:.env[.properties]
   datasource:
     url: ${DB1_URL:${DB_URL:jdbc:postgresql://localhost:5432/techzone_db1}}
     username: ${DB_USERNAME:postgres}

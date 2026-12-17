@@ -67,6 +67,9 @@ services:
     restart: unless-stopped
     expose:
       - "8081"
+    env_file:
+      - path: ./services/catalog-service/.env
+        required: false
     environment:
       DB1_URL: jdbc:postgresql://postgres:5432/techzone_db1
       DB_USERNAME: catalog_svc
@@ -110,6 +113,9 @@ services:
     restart: unless-stopped
     expose:
       - "8082"
+    env_file:
+      - path: ./services/identity-service/.env
+        required: false
     environment:
       DB1_URL: jdbc:postgresql://postgres:5432/techzone_db1
       DB_USERNAME: identity_svc
@@ -137,6 +143,9 @@ services:
     restart: unless-stopped
     expose:
       - "8083"
+    env_file:
+      - path: ./services/commerce-service/.env
+        required: false
     environment:
       DB1_URL: jdbc:postgresql://postgres:5432/techzone_db1
       DB_USERNAME: commerce_svc
@@ -172,6 +181,9 @@ services:
     restart: unless-stopped
     expose:
       - "8084"
+    env_file:
+      - path: ./services/order-service/.env
+        required: false
     environment:
       DB2_URL: jdbc:postgresql://postgres:5432/techzone_db2
       DB_USERNAME: orders_svc
@@ -211,6 +223,9 @@ services:
     restart: unless-stopped
     expose:
       - "8085"
+    env_file:
+      - path: ./services/payment-service/.env
+        required: false
     environment:
       DB2_URL: jdbc:postgresql://postgres:5432/techzone_db2
       DB_USERNAME: payment_svc
@@ -244,6 +259,9 @@ services:
     restart: unless-stopped
     expose:
       - "8086"
+    env_file:
+      - path: ./services/engagement-service/.env
+        required: false
     environment:
       DB2_URL: jdbc:postgresql://postgres:5432/techzone_db2
       DB_USERNAME: engagement_svc
@@ -300,6 +318,9 @@ services:
     restart: unless-stopped
     ports:
       - "8088:8080"
+    env_file:
+      - path: ./services/gateway-service/.env
+        required: false
     environment:
       SERVER_PORT: 8080
       FRONTEND_URL: http://frontend:80
