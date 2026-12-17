@@ -98,13 +98,13 @@ Copy-Item Frontend/.env.example Frontend/.env
 
 Mỗi service đọc cấu hình qua biến môi trường. Vì có 2 database nên dùng 2 biến URL riêng: `DB1_URL` cho Identity/Catalog/Commerce và `DB2_URL` cho Order/Payment/Engagement (`DB_URL` vẫn được hỗ trợ làm fallback). Ngoài ra cần `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `JWT_ISSUER`, `INTERNAL_API_KEY`, ...; `JWT_SECRET` là bắt buộc, không có default trong code; profile `prod` fail-fast nếu cấu hình bảo mật chưa an toàn.
 
-Mẫu cấu hình có sẵn ở `.env.example` (thư mục gốc, cho Docker Compose) và `services/<service>/.env.example` (riêng từng service, ghi đè giá trị chung):
+Mẫu cấu hình nằm trong từng thư mục: `Frontend/.env.example` và `services/<service>/.env.example`. **Không đặt file `.env` ở thư mục gốc của project**; mỗi service đọc `.env` trong thư mục của chính nó (hoặc `services/<service>/.env` khi chạy từ thư mục gốc). Docker Compose đọc `services/<service>/.env` qua `env_file` và có giá trị local mặc định, nên không cần `.env` ở thư mục gốc.
 
 ```powershell
-# Compose: dùng .env chung ở thư mục gốc
-Copy-Item .env.example .env
+# Frontend
+Copy-Item Frontend/.env.example Frontend/.env
 
-# Chạy 1 service local (ưu tiên .env riêng của service, sau đó mới tới .env chung)
+# Chạy 1 service local
 Copy-Item services/catalog-service/.env.example services/catalog-service/.env
 cd services/catalog-service
 ./mvnw spring-boot:run
