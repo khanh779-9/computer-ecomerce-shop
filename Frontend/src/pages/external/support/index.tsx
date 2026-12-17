@@ -89,13 +89,13 @@ export function SupportPage() {
       </nav>
 
       {/* Header Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-stone-900 via-stone-800 to-stone-900 p-6 sm:p-8 text-white shadow-sm">
+      <div className="rounded-card bg-stone-900 p-6 sm:p-8 text-white shadow-sm">
         <div className="max-w-2xl space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/30 text-orange-400 text-xs font-bold uppercase tracking-wider">
             <HelpCircle className="w-3.5 h-3.5" />
             <span>Trung tâm hỗ trợ khách hàng TechZone</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
             {currentTopicMeta.label}
           </h1>
           <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
@@ -107,7 +107,7 @@ export function SupportPage() {
       {/* 2-Column Layout */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Sidebar Navigation (4 cols) */}
-        <aside className="lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-3 shadow-xs space-y-1">
+        <aside className="lg:col-span-4 rounded-card border border-stone-200 bg-white p-3 space-y-1">
           <div className="px-3 py-2 border-b border-stone-100 mb-1">
             <h2 className="text-xs font-bold uppercase tracking-wider text-stone-800">
               Hỗ trợ khách hàng
@@ -121,9 +121,9 @@ export function SupportPage() {
               <button
                 key={item.id}
                 onClick={() => handleSelectTopic(item.id)}
-                className={`w-full text-left p-3 rounded-xl text-xs transition flex items-start justify-between gap-2 ${
+                className={`w-full text-left p-3 rounded-lg text-xs transition flex items-start justify-between gap-2 ${
                   isActive
-                    ? 'bg-stone-900 text-white font-bold shadow-xs'
+                    ? 'bg-stone-900 text-white font-bold '
                     : 'text-stone-700 hover:bg-stone-100'
                 }`}
               >
@@ -147,8 +147,8 @@ export function SupportPage() {
           })}
 
           {/* Quick Contact Box */}
-          <div className="mt-4 rounded-xl bg-orange-50/80 border border-orange-200/80 p-3.5 space-y-2 text-xs">
-            <p className="font-bold text-[#c2410c] flex items-center gap-1.5">
+          <div className="mt-4 rounded-lg bg-orange-50/80 border border-orange-200/80 p-3.5 space-y-2 text-xs">
+            <p className="font-bold text-[#d9480f] flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5" />
               Tổng đài chăm sóc 24/7
             </p>
@@ -162,7 +162,7 @@ export function SupportPage() {
         </aside>
 
         {/* Right Content Area (8 cols) */}
-        <main className="lg:col-span-8 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 shadow-xs">
+        <main className="lg:col-span-8 rounded-card border border-stone-200 bg-white p-6 sm:p-8 ">
           {activeTopic === 'order-lookup' && <OrderLookupTopicView />}
           {activeTopic === 'shopping-guide' && <ShoppingGuideTopicView />}
           {activeTopic === 'warranty-policy' && <WarrantyPolicyTopicView />}
@@ -251,7 +251,7 @@ function OrderLookupTopicView() {
   return (
     <div className="space-y-6">
       <div className="border-b border-stone-200 pb-4">
-        <h2 className="text-xl font-black text-stone-900">Tra cứu trạng thái đơn hàng trực tuyến</h2>
+        <h2 className="text-xl font-semibold text-stone-900">Tra cứu trạng thái đơn hàng trực tuyến</h2>
         <p className="mt-1 text-xs text-stone-500">
           Nhập mã đơn hàng được gửi qua email hoặc tin nhắn SMS để kiểm tra lộ trình giao vận.
         </p>
@@ -268,13 +268,13 @@ function OrderLookupTopicView() {
               value={orderInput}
               onChange={(e) => setOrderInput(e.target.value)}
               placeholder="Ví dụ: 1, 2 hoặc ORD-1..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm focus:outline-none focus:border-[#c2410c] focus:ring-1 focus:ring-[#c2410c]"
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-stone-300 text-xs sm:text-sm focus:outline-none focus:border-[#d9480f] focus:ring-1 focus:ring-[#d9480f]"
             />
           </div>
           <Button
             type="submit"
             disabled={loading || !orderInput.trim()}
-            className="bg-[#c2410c] hover:bg-[#9a3412] text-white px-5 py-2.5 text-xs font-bold rounded-xl shadow-xs transition"
+            className="bg-[#d9480f] hover:bg-[#b23a08] text-white px-5 py-2.5 text-xs font-bold rounded-lg transition"
           >
             {loading ? 'Đang tìm...' : 'Tra cứu ngay'}
           </Button>
@@ -289,11 +289,11 @@ function OrderLookupTopicView() {
 
       {/* Order Results */}
       {order && (
-        <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-5 space-y-4 animate-in fade-in">
+        <div className="rounded-lg border border-stone-200 bg-stone-50/50 p-5 space-y-4 animate-in fade-in">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
             <div>
               <span className="text-xs text-stone-400">Mã đơn: </span>
-              <strong className="text-sm font-black text-stone-900">ORD-{order.id}</strong>
+              <strong className="text-sm font-semibold text-stone-900">ORD-{order.id}</strong>
               <span className="text-xs text-stone-400 ml-2">({order.createdAt})</span>
             </div>
             {getStatusBadge(order.status)}
@@ -331,7 +331,7 @@ function OrderLookupTopicView() {
           {/* Total */}
           <div className="flex items-center justify-between pt-2 border-t border-stone-200 font-bold text-sm">
             <span>Tổng thanh toán:</span>
-            <span className="text-base text-[#c2410c]">{formatVnd(order.total)}</span>
+            <span className="text-base text-[#d9480f]">{formatVnd(order.total)}</span>
           </div>
         </div>
       )}
@@ -342,7 +342,7 @@ function OrderLookupTopicView() {
           Ý nghĩa các trạng thái đơn hàng
         </h3>
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
-          <div className="p-3 rounded-xl border border-stone-200 bg-stone-50/70 space-y-1">
+          <div className="p-3 rounded-lg border border-stone-200 bg-stone-50/70 space-y-1">
             <span className="font-bold text-amber-700 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" /> Chờ xử lý / Đang xử lý
             </span>
@@ -351,7 +351,7 @@ function OrderLookupTopicView() {
             </p>
           </div>
 
-          <div className="p-3 rounded-xl border border-stone-200 bg-stone-50/70 space-y-1">
+          <div className="p-3 rounded-lg border border-stone-200 bg-stone-50/70 space-y-1">
             <span className="font-bold text-purple-700 flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5" /> Đang vận chuyển
             </span>
@@ -360,7 +360,7 @@ function OrderLookupTopicView() {
             </p>
           </div>
 
-          <div className="p-3 rounded-xl border border-stone-200 bg-stone-50/70 space-y-1">
+          <div className="p-3 rounded-lg border border-stone-200 bg-stone-50/70 space-y-1">
             <span className="font-bold text-emerald-700 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" /> Giao thành công
             </span>
@@ -369,7 +369,7 @@ function OrderLookupTopicView() {
             </p>
           </div>
 
-          <div className="p-3 rounded-xl border border-stone-200 bg-stone-50/70 space-y-1">
+          <div className="p-3 rounded-lg border border-stone-200 bg-stone-50/70 space-y-1">
             <span className="font-bold text-rose-700 flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5" /> Đã hủy
             </span>
@@ -413,7 +413,7 @@ function ShoppingGuideTopicView() {
   return (
     <div className="space-y-6">
       <div className="border-b border-stone-200 pb-4">
-        <h2 className="text-xl font-black text-stone-900">Hướng dẫn mua hàng online tại TechZone</h2>
+        <h2 className="text-xl font-semibold text-stone-900">Hướng dẫn mua hàng online tại TechZone</h2>
         <p className="mt-1 text-xs text-stone-500">
           Chỉ với 4 bước đơn giản, sở hữu ngay thiết bị công nghệ chính hãng với mức giá tốt nhất.
         </p>
@@ -424,9 +424,9 @@ function ShoppingGuideTopicView() {
         {steps.map((s) => (
           <div
             key={s.num}
-            className="flex items-start gap-4 p-4 rounded-xl border border-stone-200 bg-stone-50/50 hover:bg-white hover:border-orange-200 transition"
+            className="flex items-start gap-4 p-4 rounded-lg border border-stone-200 bg-stone-50/50 hover:bg-white hover:border-orange-200 transition"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#c2410c] text-white font-black text-sm shadow-xs">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#d9480f] text-white font-semibold text-sm ">
               {s.num}
             </div>
             <div className="space-y-1">
@@ -438,7 +438,7 @@ function ShoppingGuideTopicView() {
       </div>
 
       {/* Useful tips */}
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">
+      <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-5 space-y-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
           <BadgeCheck className="w-4 h-4 text-emerald-600" />
           Mẹo mua sắm thông minh tại TechZone
@@ -475,7 +475,7 @@ function WarrantyPolicyTopicView() {
   return (
     <div className="space-y-6">
       <div className="border-b border-stone-200 pb-4">
-        <h2 className="text-xl font-black text-stone-900">Chính sách bảo hành & đổi trả chính hãng</h2>
+        <h2 className="text-xl font-semibold text-stone-900">Chính sách bảo hành & đổi trả chính hãng</h2>
         <p className="mt-1 text-xs text-stone-500">
           Cam kết 100% sản phẩm có nguồn gốc xuất xứ rõ ràng, bảo hành từ 12 đến 36 tháng theo tiêu chuẩn nhà sản xuất.
         </p>
@@ -483,7 +483,7 @@ function WarrantyPolicyTopicView() {
 
       {/* Key Guarantees */}
       <div className="grid sm:grid-cols-3 gap-3">
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/70 text-center space-y-1">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/70 text-center space-y-1">
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 mb-2">
             <RotateCcw className="w-5 h-5" />
           </div>
@@ -491,7 +491,7 @@ function WarrantyPolicyTopicView() {
           <p className="text-[11px] text-stone-500">Đổi mới thiết bị nếu phát sinh lỗi phần cứng từ nhà sản xuất</p>
         </div>
 
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/70 text-center space-y-1">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/70 text-center space-y-1">
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-700 mb-2">
             <ShieldCheck className="w-5 h-5" />
           </div>
@@ -499,8 +499,8 @@ function WarrantyPolicyTopicView() {
           <p className="text-[11px] text-stone-500">Bảo hành chính hãng tại tất cả trung tâm bảo hành ủy quyền</p>
         </div>
 
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/70 text-center space-y-1">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-[#c2410c] mb-2">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/70 text-center space-y-1">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-[#d9480f] mb-2">
             <Clock className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-xs text-stone-900">Xử Lý Nhanh 3 - 7 Ngày</h3>
@@ -529,12 +529,12 @@ function WarrantyPolicyTopicView() {
           Hệ thống trung tâm tiếp nhận bảo hành TechZone
         </h3>
         <div className="grid sm:grid-cols-2 gap-3 text-xs">
-          <div className="p-3 rounded-xl border border-stone-200 bg-white space-y-1">
+          <div className="p-3 rounded-lg border border-stone-200 bg-white space-y-1">
             <p className="font-bold text-stone-900">Khu vực Hà Nội:</p>
             <p className="text-stone-600">Số 125 Thái Hà, Phường Trung Liệt, Quận Đống Đa</p>
             <p className="text-[11px] text-stone-400">Giờ làm việc: 8h30 - 20h30 (T2 - CN)</p>
           </div>
-          <div className="p-3 rounded-xl border border-stone-200 bg-white space-y-1">
+          <div className="p-3 rounded-lg border border-stone-200 bg-white space-y-1">
             <p className="font-bold text-stone-900">Khu vực TP. Hồ Chí Minh:</p>
             <p className="text-stone-600">Số 280 Bùi Thị Xuân, Phường Phạm Ngũ Lão, Quận 1</p>
             <p className="text-[11px] text-stone-400">Giờ làm việc: 8h30 - 20h30 (T2 - CN)</p>
@@ -552,7 +552,7 @@ function PaymentGuideTopicView() {
   return (
     <div className="space-y-6">
       <div className="border-b border-stone-200 pb-4">
-        <h2 className="text-xl font-black text-stone-900">Hướng dẫn thanh toán & đặt hàng</h2>
+        <h2 className="text-xl font-semibold text-stone-900">Hướng dẫn thanh toán & đặt hàng</h2>
         <p className="mt-1 text-xs text-stone-500">
           TechZone hỗ trợ nhiều hình thức thanh toán an toàn, bảo mật tuyệt đối cho mọi khách hàng.
         </p>
@@ -561,9 +561,9 @@ function PaymentGuideTopicView() {
       {/* Payment methods */}
       <div className="grid gap-4">
         {/* Method 1: VietQR */}
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-2">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/50 space-y-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-[#c2410c] font-bold text-xs">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-[#d9480f] font-bold text-xs">
               QR
             </div>
             <h3 className="font-bold text-stone-900 text-sm">1. Chuyển khoản VietQR tự động 24/7 (Khuyên dùng)</h3>
@@ -577,7 +577,7 @@ function PaymentGuideTopicView() {
         </div>
 
         {/* Method 2: Credit/Debit Card */}
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-2">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/50 space-y-2">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700 font-bold text-xs">
               <CreditCard className="w-4 h-4" />
@@ -590,7 +590,7 @@ function PaymentGuideTopicView() {
         </div>
 
         {/* Method 3: COD */}
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-2">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/50 space-y-2">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 font-bold text-xs">
               <Truck className="w-4 h-4" />
@@ -604,7 +604,7 @@ function PaymentGuideTopicView() {
       </div>
 
       {/* VAT Invoice */}
-      <div className="p-4 rounded-xl border border-stone-200 bg-white space-y-2">
+      <div className="p-4 rounded-lg border border-stone-200 bg-white space-y-2">
         <h3 className="font-bold text-stone-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
           <FileText className="w-4 h-4 text-stone-600" />
           Xuất hóa đơn giá trị gia tăng (VAT 10%)
@@ -624,7 +624,7 @@ function ShippingPolicyTopicView() {
   return (
     <div className="space-y-6">
       <div className="border-b border-stone-200 pb-4">
-        <h2 className="text-xl font-black text-stone-900">Chính sách vận chuyển & kiểm hàng (Đồng kiểm)</h2>
+        <h2 className="text-xl font-semibold text-stone-900">Chính sách vận chuyển & kiểm hàng (Đồng kiểm)</h2>
         <p className="mt-1 text-xs text-stone-500">
           Quy chuẩn đóng gói chống sốc chuyên dụng và giao hàng an toàn đến tận tay quý khách.
         </p>
@@ -632,9 +632,9 @@ function ShippingPolicyTopicView() {
 
       {/* Delivery times */}
       <div className="grid sm:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/60 space-y-2">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/60 space-y-2">
           <div className="flex items-center gap-2">
-            <Truck className="w-4 h-4 text-[#c2410c]" />
+            <Truck className="w-4 h-4 text-[#d9480f]" />
             <h3 className="font-bold text-stone-900 text-xs">Giao hỏa tốc 2 giờ</h3>
           </div>
           <p className="text-xs text-stone-600 leading-relaxed">
@@ -642,7 +642,7 @@ function ShippingPolicyTopicView() {
           </p>
         </div>
 
-        <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/60 space-y-2">
+        <div className="p-4 rounded-lg border border-stone-200 bg-stone-50/60 space-y-2">
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-blue-600" />
             <h3 className="font-bold text-stone-900 text-xs">Giao hàng toàn quốc (1 - 3 ngày)</h3>
@@ -654,9 +654,9 @@ function ShippingPolicyTopicView() {
       </div>
 
       {/* Co-inspection policy (Đồng kiểm) */}
-      <div className="rounded-xl border border-orange-200 bg-orange-50/50 p-5 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#c2410c] flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-[#c2410c]" />
+      <div className="rounded-lg border border-orange-200 bg-orange-50/50 p-5 space-y-3">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#d9480f] flex items-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-[#d9480f]" />
           Chính sách đồng kiểm mở hộp khi nhận hàng
         </h3>
         <div className="space-y-2 text-xs text-stone-700 leading-relaxed">

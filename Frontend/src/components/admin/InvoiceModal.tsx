@@ -22,7 +22,7 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs animate-in fade-in">
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-stone-200">
+      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-card bg-white shadow-2xl border border-stone-200">
         
         {/* Modal Controls (Not printed) */}
         <div className="print:hidden sticky top-0 z-10 flex items-center justify-between border-b bg-stone-50 px-5 py-3">
@@ -32,7 +32,7 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold transition shadow-xs"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs font-bold transition "
             >
               <Printer className="w-3.5 h-3.5" />
               <span>In Hóa Đơn (Ctrl + P)</span>
@@ -53,10 +53,10 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
           <div className="flex justify-between items-start border-b-2 border-stone-800 pb-5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#c2410c] font-black text-white text-sm">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d9480f] font-semibold text-white text-sm">
                   TZ
                 </span>
-                <span className="text-xl font-black tracking-tight text-stone-900">
+                <span className="text-xl font-semibold tracking-tight text-stone-900">
                   TechZone Computer
                 </span>
               </div>
@@ -66,8 +66,8 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
             </div>
 
             <div className="text-right">
-              <h2 className="text-lg font-black text-stone-900 uppercase tracking-tight">HÓA ĐƠN BÁN LẺ</h2>
-              <p className="text-xs font-mono font-bold text-[#c2410c] mt-0.5">#{order.id}</p>
+              <h2 className="text-lg font-semibold text-stone-900 uppercase tracking-tight">HÓA ĐƠN BÁN LẺ</h2>
+              <p className="text-xs font-mono font-bold text-[#d9480f] mt-0.5">#{order.id}</p>
               <p className="text-[11px] text-stone-500 mt-1">Ngày lập: {invoiceDate}</p>
               <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-stone-100 text-stone-700">
                 {order.paymentMethod}
@@ -76,7 +76,7 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
           </div>
 
           {/* Customer & Shipping info */}
-          <div className="grid grid-cols-2 gap-4 text-xs bg-stone-50 p-4 rounded-xl border border-stone-200">
+          <div className="grid grid-cols-2 gap-4 text-xs bg-stone-50 p-4 rounded-lg border border-stone-200">
             <div>
               <span className="text-stone-400 block font-semibold text-[10px] uppercase tracking-wider mb-1">Khách Hàng</span>
               <p className="font-bold text-stone-900 text-sm">{order.recipientName}</p>
@@ -91,7 +91,7 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
           </div>
 
           {/* Line Items Table */}
-          <div className="overflow-hidden border border-stone-200 rounded-xl">
+          <div className="overflow-hidden border border-stone-200 rounded-lg">
             <table className="w-full text-left text-xs">
               <thead className="bg-stone-100 border-b border-stone-200 text-stone-700 font-bold uppercase text-[11px]">
                 <tr>
@@ -148,14 +148,14 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
                 <span className="font-semibold text-stone-500">Đã bao gồm</span>
               </div>
               <div className="border-t-2 border-stone-800 pt-2 flex justify-between text-sm">
-                <span className="font-black text-stone-900">TỔNG THANH TOÁN:</span>
-                <span className="font-black text-[#c2410c] text-base">{formatVnd(order.total)}</span>
+                <span className="font-semibold text-stone-900">TỔNG THANH TOÁN:</span>
+                <span className="font-semibold text-[#d9480f] text-base">{formatVnd(order.total)}</span>
               </div>
             </div>
           </div>
 
           {/* Warranty & Return policy commitment */}
-          <div className="border border-stone-200 bg-stone-50/70 p-3 rounded-xl text-[11px] text-stone-500 space-y-1 leading-relaxed">
+          <div className="border border-stone-200 bg-stone-50/70 p-3 rounded-lg text-[11px] text-stone-500 space-y-1 leading-relaxed">
             <div className="flex items-center gap-1.5 font-bold text-stone-700">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
               <span>Chính sách đổi trả & bảo hành:</span>
@@ -176,7 +176,7 @@ export function InvoiceModal({ order, isOpen, onClose }: InvoiceModalProps) {
               <p className="font-bold text-stone-800">Đại Diện Cửa Hàng TechZone</p>
               <p className="text-[10px] text-stone-400 italic">(Ký, đóng dấu xác nhận)</p>
               <div className="h-16 flex items-center justify-center">
-                <span className="px-3 py-1 rounded border-2 border-rose-600 text-rose-600 font-black uppercase text-[11px] rotate-[-5deg] opacity-75">
+                <span className="px-3 py-1 rounded border-2 border-rose-600 text-rose-600 font-semibold uppercase text-[11px] rotate-[-5deg] opacity-75">
                   ĐÃ XÁC NHẬN BÁN
                 </span>
               </div>

@@ -268,7 +268,7 @@ export function AiConsultantWidget() {
       <div className="fixed bottom-6 right-6 z-40">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="relative flex items-center gap-2 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] px-3 py-2 text-xs font-bold text-white shadow-lg hover:shadow-xl transition-all duration-200 group border border-orange-600"
+          className="relative flex items-center gap-2 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] px-3 py-2 text-xs font-bold text-white shadow-lg hover:shadow-xl transition-all duration-200 group border border-orange-600"
           title="Tư vấn phần cứng & Build PC"
         >
           <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
@@ -278,11 +278,11 @@ export function AiConsultantWidget() {
 
       {/* Chat Window Modal */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[95vw] sm:w-[460px] h-[590px] max-h-[85vh] rounded-xl bg-white shadow-2xl border border-stone-300 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3">
+        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[95vw] sm:w-[460px] h-[590px] max-h-[85vh] rounded-lg bg-white shadow-2xl border border-stone-300 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-3">
           {/* Header */}
-          <div className="bg-stone-900 border-b border-stone-800 px-4 py-3 text-white flex items-center justify-between shadow-xs">
+          <div className="bg-stone-900 border-b border-stone-800 px-4 py-3 text-white flex items-center justify-between ">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#c2410c] flex items-center justify-center text-white shadow-xs">
+              <div className="w-8 h-8 rounded-lg bg-[#d9480f] flex items-center justify-center text-white ">
                 <Bot className="w-4 h-4" />
               </div>
               <div>
@@ -312,7 +312,7 @@ export function AiConsultantWidget() {
               <button
                 key={prompt}
                 onClick={() => handleSendMessage(prompt)}
-                className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-[11px] font-medium text-stone-700 hover:border-[#c2410c] hover:text-[#c2410c] hover:bg-orange-50/40 transition shadow-2xs shrink-0"
+                className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-[11px] font-medium text-stone-700 hover:border-[#d9480f] hover:text-[#d9480f] hover:bg-orange-50/40 transition shrink-0"
               >
                 {prompt}
               </button>
@@ -327,31 +327,31 @@ export function AiConsultantWidget() {
                 className={`flex gap-2.5 ${m.sender === "user" ? "justify-end" : "justify-start"}`}
               >
                 {m.sender === "ai" && (
-                  <div className="w-7 h-7 rounded-lg bg-orange-100 text-[#c2410c] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs border border-orange-200">
+                  <div className="w-7 h-7 rounded-lg bg-orange-100 text-[#d9480f] flex items-center justify-center shrink-0 mt-0.5 border border-orange-200">
                     <Bot className="w-4 h-4" />
                   </div>
                 )}
 
                 <div className="max-w-[88%] space-y-2">
                   {m.sender === "ai" ? (
-                    <div className="p-3.5 rounded-lg border border-stone-200 bg-white text-stone-800 shadow-2xs leading-relaxed text-xs">
+                    <div className="p-3.5 rounded-lg border border-stone-200 bg-white text-stone-800 leading-relaxed text-xs">
                       <MarkdownContent content={m.text} />
                     </div>
                   ) : (
-                    <div className="p-3 rounded-lg bg-[#c2410c] text-white shadow-2xs leading-relaxed text-xs font-medium whitespace-pre-wrap">
+                    <div className="p-3 rounded-lg bg-[#d9480f] text-white leading-relaxed text-xs font-medium whitespace-pre-wrap">
                       {m.text}
                     </div>
                   )}
 
                   {/* Render Suggested Build Card if available */}
                   {m.suggestedBuild && (
-                    <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-3 space-y-2.5 shadow-2xs">
+                    <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-3 space-y-2.5 ">
                       <div className="flex items-center justify-between border-b border-orange-200/60 pb-2">
                         <span className="font-bold text-stone-900 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
-                          <Cpu className="w-3.5 h-3.5 text-[#c2410c]" />
+                          <Cpu className="w-3.5 h-3.5 text-[#d9480f]" />
                           {m.suggestedBuild.title}
                         </span>
-                        <span className="font-black text-[#c2410c] text-xs">
+                        <span className="font-semibold text-[#d9480f] text-xs">
                           {formatVnd(m.suggestedBuild.totalPrice)}
                         </span>
                       </div>
@@ -379,7 +379,7 @@ export function AiConsultantWidget() {
                         onClick={() =>
                           handleApplyBuild(m.suggestedBuild?.builderParams)
                         }
-                        className="w-full py-2 px-3 rounded-lg bg-[#c2410c] hover:bg-[#9a3412] text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"
+                        className="w-full py-2 px-3 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition "
                       >
                         <ShoppingCart className="w-3.5 h-3.5" />
                         <span>Mở cấu hình này trong PC Builder</span>
@@ -404,7 +404,7 @@ export function AiConsultantWidget() {
             ))}
 
             {isTyping && (
-              <div className="flex gap-2 items-center text-stone-500 text-xs bg-white p-2.5 rounded-lg border border-stone-200 w-fit shadow-2xs">
+              <div className="flex gap-2 items-center text-stone-500 text-xs bg-white p-2.5 rounded-lg border border-stone-200 w-fit ">
                 <Sparkles className="w-3.5 h-3.5 text-orange-500" />
                 <span>Đang xem thông tin phần cứng...</span>
               </div>
@@ -425,12 +425,12 @@ export function AiConsultantWidget() {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Nhập câu hỏi (ví dụ: tư vấn máy tính 18 triệu...)"
-              className="flex-1 rounded-lg border border-stone-300 px-3.5 py-2 text-xs text-stone-900 focus:outline-none focus:border-[#c2410c] bg-stone-50"
+              className="flex-1 rounded-lg border border-stone-300 px-3.5 py-2 text-xs text-stone-900 focus:outline-none focus:border-[#d9480f] bg-stone-50"
             />
             <button
               type="submit"
               disabled={!inputValue.trim() || isTyping}
-              className="px-3.5 py-2 rounded-lg bg-[#c2410c] hover:bg-[#9a3412] disabled:opacity-50 text-white transition flex items-center justify-center shadow-xs"
+              className="px-3.5 py-2 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] disabled:opacity-50 text-white transition flex items-center justify-center "
               aria-label="Gửi tin nhắn"
             >
               <Send className="w-4 h-4" />

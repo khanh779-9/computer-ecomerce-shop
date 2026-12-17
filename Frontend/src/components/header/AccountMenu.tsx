@@ -35,7 +35,7 @@ export function AccountMenu({ onOpenLookup }: AccountMenuProps) {
     return (
       <button
         onClick={() => openAuthModal('login')}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:border-[#c2410c] hover:text-[#c2410c] transition"
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 hover:border-[#d9480f] hover:text-[#d9480f] transition"
         aria-label="Tài khoản"
         title="Tài khoản"
       >
@@ -58,18 +58,18 @@ export function AccountMenu({ onOpenLookup }: AccountMenuProps) {
       {/* User Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white hover:border-[#c2410c] transition text-stone-800"
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 bg-white hover:border-[#d9480f] transition text-stone-800"
         aria-label="Tài khoản"
         title={user.name}
       >
-        <div className="flex h-7 w-7 items-center justify-center rounded bg-[#c2410c] text-white text-xs font-bold">
+        <div className="flex h-7 w-7 items-center justify-center rounded bg-[#d9480f] text-white text-xs font-bold">
           {initials}
         </div>
       </button>
 
       {/* Account Dropdown Panel - Clean Retail Typography Without Icon Clutter */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-64 rounded-xl border border-stone-200 bg-white shadow-lg overflow-hidden z-50 animate-in fade-in duration-100">
+        <div className="absolute right-0 top-full mt-2 w-64 rounded-lg border border-stone-200 bg-white shadow-lg overflow-hidden z-50 animate-in fade-in duration-100">
           {/* User Info Header */}
           <div className="border-b border-stone-100 bg-stone-50 px-4 py-3">
             <p className="font-bold text-stone-900 text-xs truncate">{user.name}</p>
@@ -85,7 +85,7 @@ export function AccountMenu({ onOpenLookup }: AccountMenuProps) {
             <Link
               to="/me"
               onClick={() => setIsOpen(false)}
-              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#c2410c] transition"
+              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#d9480f] transition"
             >
               Tài khoản & Đơn hàng
             </Link>
@@ -93,7 +93,7 @@ export function AccountMenu({ onOpenLookup }: AccountMenuProps) {
             <Link
               to="/me"
               onClick={() => setIsOpen(false)}
-              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#c2410c] transition"
+              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#d9480f] transition"
             >
               Đánh giá của tôi
             </Link>
@@ -109,7 +109,7 @@ export function AccountMenu({ onOpenLookup }: AccountMenuProps) {
             <Link
               to="/me"
               onClick={() => setIsOpen(false)}
-              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#c2410c] transition"
+              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#d9480f] transition"
             >
               Tra cứu bảo hành thiết bị
             </Link>
@@ -117,7 +117,7 @@ export function AccountMenu({ onOpenLookup }: AccountMenuProps) {
             <Link
               to="/cart"
               onClick={() => setIsOpen(false)}
-              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#c2410c] transition"
+              className="block px-4 py-2 text-stone-700 hover:bg-stone-50 hover:text-[#d9480f] transition"
             >
               Giỏ hàng & Khuyến mãi
             </Link>

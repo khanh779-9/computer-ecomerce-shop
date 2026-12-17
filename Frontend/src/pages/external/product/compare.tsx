@@ -34,17 +34,17 @@ export function ComparePage() {
   if (items.length === 0) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-orange-50 text-[#c2410c] shadow-inner mb-4">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-card bg-orange-50 text-[#d9480f] shadow-inner mb-4">
           <Scale className="w-10 h-10" />
         </div>
-        <h1 className="text-2xl font-black text-stone-900">Chưa có sản phẩm nào để so sánh</h1>
+        <h1 className="text-2xl font-semibold text-stone-900">Chưa có sản phẩm nào để so sánh</h1>
         <p className="mt-2 text-xs sm:text-sm text-stone-500 max-w-md mx-auto">
           Chọn biểu tượng cân hoặc nút &ldquo;So sánh&rdquo; tại các sản phẩm bạn quan tâm để đặt cạnh nhau so sánh chi tiết.
         </p>
         <div className="mt-6">
           <Button
             onClick={() => nav('/products')}
-            className="bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-md"
+            className="bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-xs sm:text-sm px-6 py-2.5 rounded-lg shadow-md"
           >
             Khám phá sản phẩm ngay
           </Button>
@@ -75,7 +75,7 @@ export function ComparePage() {
       title: 'Giá bán hiện tại',
       render: (p: any) => (
         <div>
-          <span className="text-sm font-black text-[#c2410c]">{formatVnd(p.price)}</span>
+          <span className="text-sm font-semibold text-[#d9480f]">{formatVnd(p.price)}</span>
           {p.old > p.price && (
             <p className="text-[11px] text-stone-400 line-through">{formatVnd(p.old)}</p>
           )}
@@ -148,11 +148,11 @@ export function ComparePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-orange-100 text-[#c2410c]">
+            <div className="p-2 rounded-lg bg-orange-100 text-[#d9480f]">
               <Scale className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-stone-900">
+              <h1 className="text-xl sm:text-2xl font-semibold text-stone-900">
                 So Sánh Chi Tiết Sản Phẩm ({items.length}/4)
               </h1>
               <p className="text-xs text-stone-500 mt-0.5">
@@ -163,20 +163,20 @@ export function ComparePage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-stone-700 bg-stone-100 px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-200/70 transition">
+          <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-stone-700 bg-stone-100 px-3 py-2 rounded-lg border border-stone-200 hover:bg-stone-200/70 transition">
             <input
               type="checkbox"
               checked={highlightDiff}
               onChange={(e) => setHighlightDiff(e.target.checked)}
-              className="rounded text-[#c2410c] focus:ring-[#c2410c] w-3.5 h-3.5"
+              className="rounded text-[#d9480f] focus:ring-[#d9480f] w-3.5 h-3.5"
             />
-            <Sparkles className="w-3.5 h-3.5 text-[#c2410c]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#d9480f]" />
             <span>Nổi bật điểm khác nhau</span>
           </label>
 
           <button
             onClick={clear}
-            className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-100 transition"
+            className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-lg border border-rose-200 bg-rose-50/50 hover:bg-rose-100 transition"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Xóa hết</span>
@@ -185,7 +185,7 @@ export function ComparePage() {
       </div>
 
       {/* Comparison Matrix Table */}
-      <div className="mt-8 overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <div className="mt-8 overflow-x-auto rounded-card border border-stone-200 bg-white shadow-sm">
         <table className="w-full min-w-[700px] border-collapse text-left text-xs">
           {/* Header Row: Products Overview */}
           <thead>
@@ -197,7 +197,7 @@ export function ComparePage() {
                 <th key={prod.id} className="p-4 w-64 align-top">
                   <div className="flex flex-col items-center text-center space-y-3">
                     {/* Image & remove button */}
-                    <div className="relative w-32 h-32 rounded-xl bg-white border border-stone-200 p-2 flex items-center justify-center shadow-sm">
+                    <div className="relative w-32 h-32 rounded-lg bg-white border border-stone-200 p-2 flex items-center justify-center shadow-sm">
                       <Art type={prod.art} tint={prod.tint} />
                       <button
                         onClick={() => remove(prod.id)}
@@ -210,14 +210,14 @@ export function ComparePage() {
 
                     <Link
                       to={`/products/${prod.id}`}
-                      className="text-xs sm:text-sm font-bold text-stone-900 hover:text-[#c2410c] line-clamp-2 leading-tight transition"
+                      className="text-xs sm:text-sm font-bold text-stone-900 hover:text-[#d9480f] line-clamp-2 leading-tight transition"
                     >
                       {prod.name}
                     </Link>
 
                     <Button
                       onClick={() => handleAddToCart(prod)}
-                      className="w-full py-2 bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5"
+                      className="w-full py-2 bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       <span>Thêm vào giỏ</span>
@@ -228,7 +228,7 @@ export function ComparePage() {
               {/* Slot placeholder if < 4 items */}
               {items.length < 4 && (
                 <th className="p-4 w-48 align-middle text-center bg-stone-50/30">
-                  <div className="flex flex-col items-center justify-center space-y-2 py-8 text-stone-400 border-2 border-dashed border-stone-200 rounded-xl">
+                  <div className="flex flex-col items-center justify-center space-y-2 py-8 text-stone-400 border-2 border-dashed border-stone-200 rounded-lg">
                     <Plus className="w-6 h-6 text-stone-300" />
                     <span className="text-[11px] font-semibold">Còn {4 - items.length} vị trí trống</span>
                     <Button
@@ -257,7 +257,7 @@ export function ComparePage() {
                 >
                   <td className="p-4 font-bold text-stone-700 bg-stone-50/40 w-48">
                     <div className="flex items-center gap-1.5">
-                      {shouldHighlight && <span className="w-1.5 h-1.5 rounded-full bg-[#c2410c]" />}
+                      {shouldHighlight && <span className="w-1.5 h-1.5 rounded-full bg-[#d9480f]" />}
                       <span>{row.title}</span>
                     </div>
                   </td>

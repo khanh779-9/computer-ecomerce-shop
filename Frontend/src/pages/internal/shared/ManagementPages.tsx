@@ -58,7 +58,7 @@ export function InternalManagementPage({ title }: { title: ManagementPage }) {
     return (
       <section className="space-y-5">
         <PageHeading title="Hãng / thương hiệu" description="Theo dõi các hãng đang có trong catalog sản phẩm" icon={SlidersHorizontal} />
-        <div className="rounded-2xl border border-stone-200 bg-white shadow-2xs">
+        <div className="rounded-card border border-stone-200 bg-white ">
           {loadError ? <ErrorState message={loadError} /> : loading ? <LoadingState /> : productGroups.length === 0 ? <EmptyState text="Chưa có sản phẩm để tổng hợp." /> : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -167,21 +167,21 @@ export function InternalManagementPage({ title }: { title: ManagementPage }) {
 function PageHeading({ title, description, icon: Icon }: { title: string; description: string; icon: LucideIcon }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#c2410c]"><Icon className="h-5 w-5" /></div>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-[#d9480f]"><Icon className="h-5 w-5" /></div>
       <div><h1 className="text-2xl font-bold text-stone-900">{title}</h1><p className="text-xs text-stone-500">{description}</p></div>
     </div>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs"><p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p><p className="mt-2 text-2xl font-black text-stone-900">{value}</p></div>;
+  return <div className="rounded-card border border-stone-200 bg-white p-5 "><p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p><p className="mt-2 text-2xl font-semibold text-stone-900">{value}</p></div>;
 }
 
 function TrendPanel({ title, description, icon: Icon, children }: { title: string; description: string; icon: LucideIcon; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
+    <div className="rounded-card border border-stone-200 bg-white p-5 ">
       <div className="mb-4 flex items-start gap-3">
-        <Icon className="mt-0.5 h-5 w-5 text-[#c2410c]" />
+        <Icon className="mt-0.5 h-5 w-5 text-[#d9480f]" />
         <div><h2 className="text-sm font-bold text-stone-900">{title}</h2><p className="text-xs text-stone-500">{description}</p></div>
       </div>
       {children}
@@ -199,7 +199,7 @@ function ProductRanking({ products, value, warning = false }: { products: Produc
             <p className="truncate text-sm font-semibold text-stone-900">{product.name}</p>
             <p className="text-xs text-stone-500">{product.brand} · {product.cat || 'Chưa phân loại'}</p>
           </div>
-          <span className={`shrink-0 text-xs font-bold ${warning ? 'text-amber-700' : 'text-[#c2410c]'}`}>{value(product)}</span>
+          <span className={`shrink-0 text-xs font-bold ${warning ? 'text-amber-700' : 'text-[#d9480f]'}`}>{value(product)}</span>
         </div>
       ))}
     </div>
@@ -207,7 +207,7 @@ function ProductRanking({ products, value, warning = false }: { products: Produc
 }
 
 function UnavailablePanel({ title, description, items }: { title: string; description: string; items: string[] }) {
-  return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><h2 className="font-bold text-amber-950">{title}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-amber-900">{description}</p><ul className="mt-4 grid gap-2 text-sm text-amber-950 sm:grid-cols-2">{items.map((item) => <li key={item} className="rounded-lg border border-amber-200 bg-white/60 px-3 py-2">• {item}</li>)}</ul></div>;
+  return <div className="rounded-card border border-amber-200 bg-amber-50 p-5"><h2 className="font-bold text-amber-950">{title}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-amber-900">{description}</p><ul className="mt-4 grid gap-2 text-sm text-amber-950 sm:grid-cols-2">{items.map((item) => <li key={item} className="rounded-lg border border-amber-200 bg-white/60 px-3 py-2">• {item}</li>)}</ul></div>;
 }
 
 function LoadingState() {

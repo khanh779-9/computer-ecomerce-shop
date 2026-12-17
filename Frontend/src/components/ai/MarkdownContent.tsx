@@ -34,7 +34,7 @@ function renderInlineText(text: string): React.ReactNode {
       parts.push(
         <code
           key={keyIdx++}
-          className="px-1.5 py-0.5 rounded bg-stone-100 text-[#c2410c] font-mono text-[11px] border border-stone-200"
+          className="px-1.5 py-0.5 rounded bg-stone-100 text-[#d9480f] font-mono text-[11px] border border-stone-200"
         >
           {token.slice(1, -1)}
         </code>
@@ -80,7 +80,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
           >
             <span
               className={`font-bold select-none leading-5 ${
-                item.indentLevel > 0 ? 'text-stone-400 text-[10px]' : 'text-[#c2410c] text-xs'
+                item.indentLevel > 0 ? 'text-stone-400 text-[10px]' : 'text-[#d9480f] text-xs'
               }`}
             >
               {item.indentLevel > 0 ? '–' : '•'}
@@ -173,7 +173,7 @@ export function MarkdownContent({ content, className = '' }: MarkdownContentProp
       elements.push(
         <div
           key={i}
-          className="my-2 p-2.5 rounded-lg bg-orange-50/80 border border-orange-200 text-[11px] leading-relaxed text-stone-800 shadow-2xs"
+          className="my-2 p-2.5 rounded-lg bg-orange-50/80 border border-orange-200 text-[11px] leading-relaxed text-stone-800 "
         >
           {renderInlineText(trimmed)}
         </div>

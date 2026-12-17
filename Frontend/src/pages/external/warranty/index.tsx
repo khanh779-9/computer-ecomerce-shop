@@ -83,14 +83,14 @@ export function WarrantyPage() {
   return (
     <div className="space-y-10 max-w-5xl mx-auto py-4">
       {/* 1. HERO & SEARCH BOX */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-stone-900 via-stone-800 to-stone-950 p-6 sm:p-10 text-white shadow-xl">
+      <section className="relative overflow-hidden rounded-card bg-stone-900 p-6 sm:p-10 text-white shadow-xl">
         <div className="relative z-10 max-w-2xl space-y-4">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-bold text-orange-400 backdrop-blur-md border border-white/10">
             <ShieldCheck className="w-4 h-4" />
             <span>Cổng Dịch Vụ Hậu Mãi & Bảo Hành TechZone</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+          <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
             Tra cứu Thời Hạn Bảo Hành & Tiến Độ Sửa Chữa (RMA)
           </h1>
 
@@ -100,7 +100,7 @@ export function WarrantyPage() {
 
           {/* Search Form */}
           <form onSubmit={(e) => handleSearch(e)} className="pt-2">
-            <div className="flex flex-col sm:flex-row gap-2 rounded-2xl bg-white p-2 shadow-2xl">
+            <div className="flex flex-col sm:flex-row gap-2 rounded-card bg-white p-2 shadow-2xl">
               <div className="flex flex-1 items-center gap-2 px-3 text-stone-700">
                 <Search className="w-5 h-5 text-stone-400 shrink-0" />
                 <input
@@ -114,7 +114,7 @@ export function WarrantyPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="py-3 px-6 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-sm transition shrink-0"
+                className="py-3 px-6 rounded-lg bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-sm transition shrink-0"
               >
                 {loading ? 'Đang tra cứu...' : 'Tra cứu ngay'}
               </Button>
@@ -167,14 +167,14 @@ export function WarrantyPage() {
           </div>
 
           {error && (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 flex items-center gap-2">
+            <div className="rounded-card border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               {error}
             </div>
           )}
 
           {results.length === 0 && !error ? (
-            <div className="rounded-2xl border border-stone-200 bg-white p-12 text-center space-y-3">
+            <div className="rounded-card border border-stone-200 bg-white p-12 text-center space-y-3">
               <div className="mx-auto w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center text-stone-400">
                 <AlertCircle className="w-6 h-6" />
               </div>
@@ -187,12 +187,12 @@ export function WarrantyPage() {
             results.map((rec) => (
               <div
                 key={rec.serialNumber}
-                className="rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden"
+                className="rounded-card border border-stone-200 bg-white shadow-sm overflow-hidden"
               >
                 {/* Result Item Header */}
                 <div className="border-b border-stone-100 bg-stone-50/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold text-[#c2410c] uppercase tracking-wider">
+                    <span className="text-[11px] font-bold text-[#d9480f] uppercase tracking-wider">
                       {rec.productBrand} · {rec.productCategory}
                     </span>
                     <h3 className="text-base font-bold text-stone-900 mt-0.5">
@@ -204,19 +204,19 @@ export function WarrantyPage() {
 
                 {/* Info Grid */}
                 <div className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="rounded-xl bg-stone-50 p-3 border border-stone-100">
+                  <div className="rounded-lg bg-stone-50 p-3 border border-stone-100">
                     <span className="text-stone-400 block mb-1">Mã Serial / S/N:</span>
                     <strong className="font-mono text-sm text-stone-900">{rec.serialNumber}</strong>
                   </div>
-                  <div className="rounded-xl bg-stone-50 p-3 border border-stone-100">
+                  <div className="rounded-lg bg-stone-50 p-3 border border-stone-100">
                     <span className="text-stone-400 block mb-1">Ngày mua hàng:</span>
                     <strong className="text-sm text-stone-800">{new Date(rec.purchaseDate).toLocaleDateString('vi-VN')}</strong>
                   </div>
-                  <div className="rounded-xl bg-stone-50 p-3 border border-stone-100">
+                  <div className="rounded-lg bg-stone-50 p-3 border border-stone-100">
                     <span className="text-stone-400 block mb-1">Thời hạn bảo hành:</span>
                     <strong className="text-sm text-emerald-700">{rec.warrantyPeriodMonths} tháng chính hãng</strong>
                   </div>
-                  <div className="rounded-xl bg-stone-50 p-3 border border-stone-100">
+                  <div className="rounded-lg bg-stone-50 p-3 border border-stone-100">
                     <span className="text-stone-400 block mb-1">Hạn bảo hành đến:</span>
                     <strong className="text-sm text-stone-900">{new Date(rec.warrantyExpiryDate).toLocaleDateString('vi-VN')}</strong>
                   </div>
@@ -224,10 +224,10 @@ export function WarrantyPage() {
 
                 {/* REPAIR TIMELINE IF AVAILABLE */}
                 {rec.repairTimeline && (
-                  <div className="border-t border-stone-100 bg-gradient-to-b from-stone-50/40 to-white p-5 space-y-4">
+                  <div className="border-t border-stone-100 bg-stone-50/60 p-5 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Wrench className="w-4 h-4 text-[#c2410c]" />
+                        <Wrench className="w-4 h-4 text-[#d9480f]" />
                         <h4 className="text-sm font-bold text-stone-900">
                           Tiến Độ Sửa Chữa & Bảo Hành (RMA: {rec.rmaCode})
                         </h4>
@@ -238,7 +238,7 @@ export function WarrantyPage() {
                     </div>
 
                     {rec.repairIssue && (
-                      <div className="rounded-xl bg-orange-50 border border-orange-200/60 p-3 text-xs text-orange-950">
+                      <div className="rounded-lg bg-orange-50 border border-orange-200/60 p-3 text-xs text-orange-950">
                         <strong>Tình trạng báo lỗi khi tiếp nhận:</strong> {rec.repairIssue}
                       </div>
                     )}
@@ -280,8 +280,8 @@ export function WarrantyPage() {
 
       {/* 3. POLICIES & CENTERS STRIP */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 space-y-2.5">
-          <div className="w-10 h-10 rounded-xl bg-orange-100 text-[#c2410c] flex items-center justify-center">
+        <div className="rounded-card border border-stone-200 bg-white p-5 space-y-2.5">
+          <div className="w-10 h-10 rounded-lg bg-orange-100 text-[#d9480f] flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-bold text-stone-900">1 Đổi 1 Trong 30 Ngày</h3>
@@ -290,8 +290,8 @@ export function WarrantyPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 space-y-2.5">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+        <div className="rounded-card border border-stone-200 bg-white p-5 space-y-2.5">
+          <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
             <Clock className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-bold text-stone-900">Bảo Hành Nhanh Chuẩn Hãng</h3>
@@ -300,8 +300,8 @@ export function WarrantyPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-stone-200 bg-white p-5 space-y-2.5">
-          <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+        <div className="rounded-card border border-stone-200 bg-white p-5 space-y-2.5">
+          <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
             <MapPin className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-bold text-stone-900">Trạm Tiếp Nhận Toàn Quốc</h3>

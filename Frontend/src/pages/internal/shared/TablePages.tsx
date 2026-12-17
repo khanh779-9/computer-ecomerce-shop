@@ -183,7 +183,7 @@ export function InternalTablePage({ title }: { title: string }) {
         {title === 'Products' && (
           <button
             onClick={() => openProductEditor()}
-            className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] transition"
+            className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] transition"
           >
             + Thêm sản phẩm mới
           </button>
@@ -394,7 +394,7 @@ export function InternalTablePage({ title }: { title: string }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c]"
+                  className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f]"
                 >
                   {savingProduct ? 'Đang lưu...' : editingProductId ? 'Cập nhật sản phẩm' : 'Lưu sản phẩm'}
                 </button>
@@ -405,7 +405,7 @@ export function InternalTablePage({ title }: { title: string }) {
       )}
 
       {/* Main Table view */}
-      <div className="mt-5 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs">
+      <div className="mt-5 overflow-hidden rounded-card border border-stone-200 bg-white ">
         {loading ? (
           <div className="p-8 text-center text-sm text-stone-500">Đang tải dữ liệu...</div>
         ) : title === 'Products' ? (
@@ -428,7 +428,7 @@ export function InternalTablePage({ title }: { title: string }) {
                     <td className="p-3 font-mono text-xs text-stone-500">{p.sku}</td>
                     <td className="p-3 font-medium text-stone-900 max-w-md truncate">{p.name}</td>
                     <td className="p-3"><span className="rounded bg-stone-100 px-2 py-0.5 text-xs">{p.cat}</span></td>
-                    <td className="p-3 text-right font-semibold text-[#c2410c]">{formatVnd(p.price)}</td>
+                    <td className="p-3 text-right font-semibold text-[#d9480f]">{formatVnd(p.price)}</td>
                     <td className="p-3 text-center">
                       <span className={`px-2 py-0.5 rounded text-xs ${p.stock < 5 ? 'bg-rose-100 text-rose-700 font-semibold' : 'bg-emerald-50 text-emerald-700'}`}>
                         {p.stock}
@@ -439,7 +439,7 @@ export function InternalTablePage({ title }: { title: string }) {
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => openProductEditor(p)}
-                          className="rounded p-1.5 text-stone-500 hover:bg-orange-50 hover:text-[#c2410c]"
+                          className="rounded p-1.5 text-stone-500 hover:bg-orange-50 hover:text-[#d9480f]"
                           aria-label={`Sửa ${p.name}`}
                           title="Sửa sản phẩm"
                         >
@@ -481,7 +481,7 @@ export function InternalTablePage({ title }: { title: string }) {
                     <td className="p-3 font-medium">{o.recipientName}</td>
                     <td className="p-3 text-stone-500">{o.phone}</td>
                     <td className="p-3"><span className="text-xs text-stone-600">{o.paymentMethod}</span></td>
-                    <td className="p-3 text-right font-bold text-[#c2410c]">{formatVnd(o.total)}</td>
+                    <td className="p-3 text-right font-bold text-[#d9480f]">{formatVnd(o.total)}</td>
                     <td className="p-3">
                       <span
                         className={`rounded px-2.5 py-1 text-xs font-semibold ${
@@ -506,7 +506,7 @@ export function InternalTablePage({ title }: { title: string }) {
                         <select
                           value={o.status}
                           onChange={(e) => handleStatusChange(o.id, e.target.value)}
-                          className="rounded-lg border bg-white px-2 py-1 text-xs text-stone-700 shadow-2xs"
+                          className="rounded-lg border bg-white px-2 py-1 text-xs text-stone-700 "
                         >
                           <option value="PENDING">PENDING</option>
                           <option value="CONFIRMED">CONFIRMED</option>
@@ -516,7 +516,7 @@ export function InternalTablePage({ title }: { title: string }) {
                         </select>
                         <button
                           onClick={() => setSelectedOrderForInvoice(o)}
-                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-[#c2410c] hover:text-[#c2410c] text-xs font-semibold transition"
+                          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 hover:bg-orange-50 hover:border-[#d9480f] hover:text-[#d9480f] text-xs font-semibold transition"
                           title="In phiếu giao hàng & Hóa đơn"
                         >
                           <Printer className="w-3.5 h-3.5" />
@@ -565,12 +565,12 @@ export function InternalTablePage({ title }: { title: string }) {
                 {vouchers.map((v) => (
                   <tr key={v.id} className="hover:bg-stone-50">
                     <td className="p-3 font-mono font-bold text-stone-900">
-                      <span className="bg-orange-50 text-[#c2410c] px-2 py-1 rounded border border-orange-200">
+                      <span className="bg-orange-50 text-[#d9480f] px-2 py-1 rounded border border-orange-200">
                         {v.code}
                       </span>
                     </td>
                     <td className="p-3 font-medium">{v.description}</td>
-                    <td className="p-3 font-bold text-[#c2410c]">
+                    <td className="p-3 font-bold text-[#d9480f]">
                       {v.discountPercent > 0 ? `${v.discountPercent}%` : formatVnd(v.discountAmount)}
                     </td>
                     <td className="p-3 text-stone-600">{formatVnd(v.minOrderAmount)}</td>

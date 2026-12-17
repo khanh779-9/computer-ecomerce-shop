@@ -45,7 +45,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
       />
 
       <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="relative w-full max-w-2xl bg-white rounded-card shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
           {/* Close button */}
           <button
             onClick={onClose}
@@ -66,7 +66,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
             {/* Right: Info & Actions */}
             <div className="p-6 flex flex-col justify-between">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#c2410c] bg-orange-50 px-2 py-0.5 rounded">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#d9480f] bg-orange-50 px-2 py-0.5 rounded">
                   {p.brand} · {p.cat}
                 </span>
 
@@ -86,9 +86,9 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                 </div>
 
                 {/* Price block */}
-                <div className="mt-4 p-3 bg-stone-50 rounded-xl border border-stone-100">
+                <div className="mt-4 p-3 bg-stone-50 rounded-lg border border-stone-100">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xl font-black text-[#c2410c]">{formatVnd(p.price)}</span>
+                    <span className="text-xl font-semibold text-[#d9480f]">{formatVnd(p.price)}</span>
                     {p.old > p.price && (
                       <span className="text-xs text-stone-400 line-through">{formatVnd(p.old)}</span>
                     )}
@@ -131,7 +131,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
                   </div>
                   <Button
                     onClick={handleAddToCart}
-                    className="flex-1 bg-[#c2410c] hover:bg-[#9a3412] text-white text-xs py-2 flex items-center justify-center gap-1.5 shadow-sm"
+                    className="flex-1 bg-[#d9480f] hover:bg-[#b23a08] text-white text-xs py-2 flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <ShoppingCart className="w-3.5 h-3.5" />
                     <span>Thêm vào giỏ</span>
@@ -139,7 +139,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
 
                   <button
                     onClick={() => toggleWishlist(p)}
-                    className={`p-2 rounded-xl border transition flex items-center justify-center ${
+                    className={`p-2 rounded-lg border transition flex items-center justify-center ${
                       hasWishlist(p.id)
                         ? 'border-rose-300 bg-rose-50 text-rose-600'
                         : 'border-stone-200 bg-white text-stone-500 hover:text-rose-600 hover:border-rose-300'
@@ -153,7 +153,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
 
                 <button
                   onClick={handleViewDetail}
-                  className="w-full text-center text-xs text-stone-500 hover:text-[#c2410c] transition flex items-center justify-center gap-1 font-medium"
+                  className="w-full text-center text-xs text-stone-500 hover:text-[#d9480f] transition flex items-center justify-center gap-1 font-medium"
                 >
                   <span>Xem thông số kỹ thuật chi tiết</span>
                   <ExternalLink className="w-3 h-3" />

@@ -40,7 +40,7 @@ export function InternalLayout() {
     <div className="min-h-screen bg-stone-100">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-stone-900 p-4 text-white md:flex">
         <div className="mb-6 flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded bg-[#c2410c] text-xs font-bold text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded bg-[#d9480f] text-xs font-bold text-white">
             TZ
           </span>
           <b className="text-lg">TechZone Admin</b>
@@ -66,7 +66,7 @@ export function InternalLayout() {
                 {user.avatar ? (
                   <img src={user.avatar} alt={user.name} className="h-9 w-9 shrink-0 rounded-full object-cover" />
                 ) : (
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#c2410c] text-xs font-bold text-white">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d9480f] text-xs font-bold text-white">
                     {initialsOf(user.name) || 'TZ'}
                   </span>
                 )}
@@ -111,7 +111,7 @@ export function InternalLayout() {
               {/* Mobile-only profile & logout (sidebar bị ẩn trên mobile) */}
               {isAuthenticated && user && (
                 <div className="flex items-center gap-2 md:hidden">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#c2410c] text-[10px] font-bold text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#d9480f] text-[10px] font-bold text-white">
                     {initialsOf(user.name) || 'TZ'}
                   </span>
                   <button
@@ -136,7 +136,7 @@ export function InternalLayout() {
                 className={({ isActive }) =>
                   `px-3 py-1 rounded-lg text-xs font-semibold shrink-0 transition ${
                     isActive
-                      ? 'bg-[#c2410c] text-white shadow-sm'
+                      ? 'bg-[#d9480f] text-white shadow-sm'
                       : 'text-stone-600 bg-stone-100 hover:bg-stone-200'
                   }`
                 }

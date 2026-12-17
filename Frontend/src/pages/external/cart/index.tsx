@@ -91,7 +91,7 @@ export function CartPage() {
         </p>
         <Button
           onClick={() => nav('/products')}
-          className="mt-6 bg-[#c2410c] hover:bg-[#9a3412] text-white px-6 py-2.5 text-xs sm:text-sm font-bold shadow-md"
+          className="mt-6 px-6 text-xs sm:text-sm"
         >
           Khám phá sản phẩm ngay
         </Button>
@@ -104,8 +104,8 @@ export function CartPage() {
       {/* Title */}
       <div className="flex items-center justify-between pb-4 border-b border-stone-200">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl sm:text-2xl font-black text-stone-900">Giỏ hàng của bạn</h1>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700">
+          <h1 className="text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl">Giỏ hàng của bạn</h1>
+          <span className="rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">
             {items.reduce((s, i) => s + i.qty, 0)} sản phẩm
           </span>
         </div>
@@ -124,17 +124,17 @@ export function CartPage() {
       </div>
 
       {/* Free shipping progress */}
-      <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+      <div className="mt-4 rounded-card border border-stone-200 bg-white p-4">
         <div className="flex items-center justify-between text-xs font-semibold text-stone-800 mb-1.5">
           <span className="flex items-center gap-1.5">
-            <Truck className="w-4 h-4 text-[#c2410c]" />
+            <Truck className="w-4 h-4 text-[#d9480f]" />
             {freeShipRemaining === 0 ? (
               <span className="text-emerald-700 font-bold">
-                🎉 Bạn đã đủ điều kiện MIỄN PHÍ VẬN CHUYỂN toàn quốc!
+                Bạn đã đủ điều kiện miễn phí vận chuyển toàn quốc.
               </span>
             ) : (
               <span>
-                Mua thêm <strong className="text-[#c2410c]">{formatVnd(freeShipRemaining)}</strong> để được{' '}
+                Mua thêm <strong className="text-[#d9480f]">{formatVnd(freeShipRemaining)}</strong> để được{' '}
                 <strong>Freeship</strong> (đơn từ 500k)
               </span>
             )}
@@ -143,7 +143,7 @@ export function CartPage() {
         </div>
         <div className="h-2 w-full bg-stone-200 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-amber-500 to-[#c2410c] rounded-full transition-all duration-500"
+            className="h-full bg-brand rounded-full transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -153,18 +153,18 @@ export function CartPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-12 items-start">
         {/* Left: Cart Items List (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="rounded-2xl border border-stone-200 bg-white shadow-sm overflow-hidden divide-y divide-stone-100">
+          <div className="rounded-card border border-stone-200 bg-white shadow-sm overflow-hidden divide-y divide-stone-100">
             {items.map((i) => (
               <div key={i.id} className="p-4 sm:p-5 flex gap-4 items-center">
                 {/* Thumbnail */}
-                <div className="w-20 h-20 rounded-xl border border-stone-100 bg-stone-50 p-2 shrink-0 flex items-center justify-center">
+                <div className="w-20 h-20 rounded-lg border border-stone-100 bg-stone-50 p-2 shrink-0 flex items-center justify-center">
                   <Art type={i.art} tint={i.tint} />
                 </div>
 
                 {/* Details */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase text-[#c2410c] bg-orange-50 px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-bold uppercase text-[#d9480f] bg-orange-50 px-1.5 py-0.5 rounded">
                       {i.brand}
                     </span>
                     <span className="text-[11px] text-stone-400 font-mono">SKU: {i.sku}</span>
@@ -172,13 +172,13 @@ export function CartPage() {
 
                   <Link
                     to={`/products/${i.id}`}
-                    className="text-xs sm:text-sm font-bold text-stone-800 hover:text-[#c2410c] transition line-clamp-1"
+                    className="text-xs sm:text-sm font-bold text-stone-800 hover:text-[#d9480f] transition line-clamp-1"
                   >
                     {i.name}
                   </Link>
 
                   <div className="flex items-baseline gap-2 pt-0.5">
-                    <span className="text-sm sm:text-base font-black text-[#c2410c]">{formatVnd(i.price)}</span>
+                    <span className="text-sm sm:text-base font-semibold text-[#d9480f]">{formatVnd(i.price)}</span>
                     {i.old > i.price && (
                       <span className="text-xs text-stone-400 line-through">{formatVnd(i.old)}</span>
                     )}
@@ -220,7 +220,7 @@ export function CartPage() {
 
           <Link
             to="/products"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#c2410c] transition"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#d9480f] transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Tiếp tục mua thêm linh kiện & sản phẩm khác</span>
@@ -229,15 +229,15 @@ export function CartPage() {
 
         {/* Right: Order Summary Sidebar (4 cols) */}
         <aside className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm space-y-4">
-            <h2 className="text-base font-black text-stone-900 pb-2 border-b border-stone-100">
+          <div className="rounded-card border border-stone-200 bg-white p-5 shadow-sm space-y-4">
+            <h2 className="text-base font-semibold text-stone-900 pb-2 border-b border-stone-100">
               Tóm tắt đơn hàng
             </h2>
 
             {/* Voucher input */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#c2410c]" />
+                <Tag className="w-3.5 h-3.5 text-[#d9480f]" />
                 <span>Mã khuyến mãi / Voucher</span>
               </label>
               <div className="flex gap-2">
@@ -246,7 +246,7 @@ export function CartPage() {
                   placeholder="Nhập mã (TECHZONE50, FREESHIP...)"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  className="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs uppercase placeholder:normal-case focus:border-[#c2410c] focus:outline-none"
+                  className="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs uppercase placeholder:normal-case focus:border-[#d9480f] focus:outline-none"
                 />
                 <Button
                   variant="dark"
@@ -276,7 +276,7 @@ export function CartPage() {
                   <button
                     key={v.code}
                     onClick={() => handleApplyCoupon(v.code)}
-                    className="px-2 py-0.5 rounded-full border border-orange-200 bg-orange-50/60 text-[11px] font-mono text-[#c2410c] hover:bg-[#c2410c] hover:text-white transition"
+                    className="px-2 py-0.5 rounded-full border border-orange-200 bg-orange-50/60 text-[11px] font-mono text-[#d9480f] hover:bg-[#d9480f] hover:text-white transition"
                     title={v.desc}
                   >
                     +{v.code}
@@ -310,9 +310,9 @@ export function CartPage() {
                 </span>
               </div>
 
-              <div className="flex justify-between border-t border-stone-200 pt-3 text-sm font-black text-stone-900">
+              <div className="flex justify-between border-t border-stone-200 pt-3 text-sm font-semibold text-stone-900">
                 <span>Tổng thanh toán:</span>
-                <span className="text-[#c2410c] text-lg">{formatVnd(grandTotal)}</span>
+                <span className="text-[#d9480f] text-lg">{formatVnd(grandTotal)}</span>
               </div>
               <p className="text-[10px] text-stone-400 text-right">(Đã bao gồm thuế GTGT 10%)</p>
             </div>
@@ -320,7 +320,7 @@ export function CartPage() {
             {/* Checkout CTA */}
             <Button
               onClick={() => nav('/cart/checkout')}
-              className="w-full py-3 bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 rounded-xl shadow-md transition-all hover:scale-[1.02]"
+              className="w-full py-3 bg-[#d9480f] hover:bg-[#b23a08] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 rounded-lg shadow-md transition-all hover:scale-[1.02]"
             >
               <span>Tiến hành thanh toán</span>
               <ArrowRight className="w-4 h-4" />

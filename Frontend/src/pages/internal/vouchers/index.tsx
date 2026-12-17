@@ -138,7 +138,7 @@ export default function VouchersPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-[#c2410c]"><Tag className="h-5 w-5" /></div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-[#d9480f]"><Tag className="h-5 w-5" /></div>
           <div>
             <h1 className="text-2xl font-bold text-stone-900">Vouchers</h1>
             <p className="text-xs text-stone-500">Quản lý mã giảm giá và chương trình khuyến mãi</p>
@@ -146,13 +146,13 @@ export default function VouchersPage() {
         </div>
         <button
           onClick={() => openModal()}
-          className="flex items-center gap-1.5 rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] transition"
+          className="flex items-center gap-1.5 rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] transition"
         >
           <Plus className="h-4 w-4" /> Thêm voucher
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-card border border-stone-200 bg-white ">
         <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
           <h2 className="text-sm font-bold text-stone-900">Danh sách voucher ({vouchers.length})</h2>
           <div className="flex gap-1.5 text-xs">
@@ -165,7 +165,7 @@ export default function VouchersPage() {
                 key={f.id}
                 onClick={() => setFilter(f.id)}
                 className={`rounded-lg px-2.5 py-1 font-medium transition ${
-                  filter === f.id ? 'bg-[#c2410c] text-white' : 'text-stone-600 hover:bg-stone-100'
+                  filter === f.id ? 'bg-[#d9480f] text-white' : 'text-stone-600 hover:bg-stone-100'
                 }`}
               >
                 {f.label}
@@ -200,14 +200,14 @@ export default function VouchersPage() {
                           navigator.clipboard.writeText(v.code);
                           toast.success(`Đã sao chép mã ${v.code}`);
                         }}
-                        className="flex items-center gap-1 rounded border border-orange-200 bg-orange-50 px-2 py-1 text-[#c2410c] hover:bg-orange-100 transition"
+                        className="flex items-center gap-1 rounded border border-orange-200 bg-orange-50 px-2 py-1 text-[#d9480f] hover:bg-orange-100 transition"
                         title="Sao chép mã"
                       >
                         {v.code} <Copy className="h-3 w-3" />
                       </button>
                     </td>
                     <td className="p-3 font-medium">{v.description}</td>
-                    <td className="p-3 font-bold text-[#c2410c]">
+                    <td className="p-3 font-bold text-[#d9480f]">
                       {v.discountPercent > 0 ? `${v.discountPercent}%` : formatVnd(v.discountAmount)}
                     </td>
                     <td className="p-3 text-stone-600">{formatVnd(v.minOrderAmount)}</td>
@@ -235,7 +235,7 @@ export default function VouchersPage() {
                         </button>
                         <button
                           onClick={() => openModal(v)}
-                          className="rounded p-1.5 text-stone-500 hover:bg-orange-50 hover:text-[#c2410c]"
+                          className="rounded p-1.5 text-stone-500 hover:bg-orange-50 hover:text-[#d9480f]"
                           aria-label={`Sửa ${v.code}`}
                           title="Sửa voucher"
                         >
@@ -332,7 +332,7 @@ export default function VouchersPage() {
                     type="checkbox"
                     checked={form.isFreeShip}
                     onChange={(e) => setForm({ ...form, isFreeShip: e.target.checked })}
-                    className="h-4 w-4 rounded border-stone-300 accent-[#c2410c]"
+                    className="h-4 w-4 rounded border-stone-300 accent-[#d9480f]"
                   />
                   Miễn phí giao hàng
                 </label>
@@ -341,7 +341,7 @@ export default function VouchersPage() {
                     type="checkbox"
                     checked={form.isActive}
                     onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                    className="h-4 w-4 rounded border-stone-300 accent-[#c2410c]"
+                    className="h-4 w-4 rounded border-stone-300 accent-[#d9480f]"
                   />
                   Đang hoạt động
                 </label>
@@ -357,7 +357,7 @@ export default function VouchersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded bg-[#c2410c] px-4 py-2 text-sm font-medium text-white hover:bg-[#ea580c] disabled:opacity-60"
+                  className="rounded bg-[#d9480f] px-4 py-2 text-sm font-medium text-white hover:bg-[#d9480f] disabled:opacity-60"
                 >
                   {saving ? 'Đang lưu...' : 'Lưu voucher'}
                 </button>
