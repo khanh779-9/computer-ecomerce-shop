@@ -49,13 +49,15 @@ Spring Cloud Gateway (services/gateway-service, :8088)
    ├── /api/orders/** ──────────────────────────────────► Order Service (:8084) ────┤ DB2
    └── /api/payment/** ─────────────────────────────────► Payment Service (:8085) ──┘
        (mỗi nhánh cũng phục vụ contract versioned /api/<svc>/v1/**; internal bị chặn 404)
-                                 │
-                                 ├── PostgreSQL DB1: techzone_db1 (schemas identity, catalog, commerce)
-                                 ├── PostgreSQL DB2: techzone_db2 (schemas orders, payment, engagement)
-                                 ├── MinIO (media)
-                                 ├── RabbitMQ (event catalog.product.changed)
-                                 └── Prometheus (:9090) ◄── scrape /actuator/prometheus
-                                       └── Grafana (:3000) dashboard + alert
+
+Hạ tầng dùng chung:
+├── PostgreSQL DB1: techzone_db1 (schemas identity, catalog, commerce)
+├── PostgreSQL DB2: techzone_db2 (schemas orders, payment, engagement)
+├── MinIO (media)
+├── RabbitMQ (event catalog.product.changed)
+├── Prometheus (:9090) ── scrape /actuator/prometheus (7 service)
+└── Grafana (:3000) ── dashboard/alert từ Prometheus
+```
 
 Frontend gọi API qua Gateway: **toàn bộ legacy path `/api/**` và versioned path `/api/<svc>/v1/**` được Gateway route tới service sở hữu**. Mỗi service có role PostgreSQL riêng và chỉ được cấp quyền trên schema của mình; hai database được khởi tạo bởi `Database/DB1/init.sql` và `Database/DB2/init.sql`. Gateway chặn toàn bộ `/api/{catalog,identity,commerce,orders,payment,engagement}/v1/internal/**` ra edge.
 
@@ -64,7 +66,7 @@ Chi tiết lộ trình và chiến lược rollback: [MICROSERVICES_ARCHITECTURE
 ## 2. Yêu cầu môi trường
 
 | Công cụ | Phiên bản |
-|---|---|
+| --- | --- |
 | JDK | 17+ |
 | Maven | 3.9+ hoặc dùng Maven wrapper của từng service |
 | Node.js | 22+ |
@@ -154,6 +156,7 @@ Catalog hiện là **write source** cho product/brand/manufacturer: mọi thay �
 Consumer `catalog.product.changed` trong Catalog (`CATALOG_MESSAGING_ENABLED`, mặc định tắt) chỉ dùng khi cần nhận event từ nguồn ghi cũ trong giai đoạn quá độ; khi Catalog đã sở hữu ghi thì để tắt hoặc đảm bảo metadata own-write tránh ghi đè.
 
 Flow:
+
 - Product mutation ở Catalog enqueue event vào `catalog.outbox_events` cùng transaction.
 - Outbox relay publish ra RabbitMQ exchange `techzone.events`, chỉ đánh dấu `PUBLISHED` sau publisher confirm.
 - Consumer (nếu bật) parse envelope, kiểm tra payload hash, chốt inbox + projection mutation + audit cùng transaction (advisory lock theo product), rồi xác nhận.
@@ -161,6 +164,7 @@ Flow:
 - Bounded retry cho projection failure; sau attempts hết vào DLQ. Admin có thể đối soát qua reconciliation script và requeue sau khi sửa.
 
 Cấu hình liên quan:
+
 - Catalog: `CATALOG_PUBLISHER_ENABLED`, `CATALOG_OUTBOX_POLL_MS`, `CATALOG_MESSAGING_ENABLED`, `CATALOG_RABBIT_HEALTH_ENABLED`, `RABBITMQ_HOST/PORT/USERNAME/PASSWORD`, `CATALOG_EVENTS_*`, `MINIO_ENDPOINT/ACCESS_KEY/SECRET_KEY/BUCKET`.
 - Commerce/Order/Engagement: `PRODUCT_SNAPSHOT_CONSUMER_ENABLED=true` để bật consumer `catalog.product.changed`; mỗi service có durable queue riêng (`commerce.product-events.v1`, `orders.product-events.v1`, `engagement.product-events.v1`) + DLQ `<queue>.dlq`.
 - Payment: `ORDER_SERVICE_BASE_URL`, `INTERNAL_API_KEY`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL`.
